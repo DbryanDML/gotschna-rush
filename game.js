@@ -589,7 +589,7 @@ function drawRes(){px(ctx,P.ink,0,0,W,H);
   txt(bs.length?'BADGES!':'NO BADGES',120,24,P.yel,{a:'c',s:2,sh:P.red});
   if(!bs.length){wrap('NOT THIS TIME. AN EARLIER START USUALLY HELPS.',27).forEach((l,i)=>txt(l,120,80+i*12,P.wht,{a:'c'}))}
   bs.forEach((b,i)=>{const ta=20+i*40;if(el<ta)return;const k=Math.min(1,(el-ta)/18),y=70+i*36,bounce=k<1?Math.round((1-k)*-30):0;
-   if(el-ta===1)ding();ctx.drawImage(sprImg(MEDAL,{r:P.red,y:P.yel,o:P.org}),24,y+bounce,30,30);txt(b,64,y+11+bounce,P.wht);if(b==='BONUS GOAL')txt(wrap(bonusText(),21)[0],64,y+22,P.green)});
+   if(el-ta===1)ding();ctx.drawImage(sprImg(MEDAL,{r:P.red,y:P.yel,o:P.org}),24,y+bounce,30,30);txt(b,64,y+11+bounce,P.wht);if(b==='BONUS GOAL')wrap(bonusText(),21).slice(0,2).forEach((l,k)=>txt(l,64,y+21+k*9,P.green))});
   txt(el>20+bs.length*40?'A: NEXT':'',120,384,P.mute,{a:'c'});}
  else if(p===2){txt('YOU VS THE CROWD',120,8,P.yel,{a:'c'});
   txt('TIME TO TOP OF SKIERS WHO',120,24,P.dim,{a:'c'});txt('ARRIVED WITHIN 15 MINS',120,34,P.dim,{a:'c'});
