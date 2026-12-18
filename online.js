@@ -67,10 +67,11 @@ async function topScores(who){await STORE.ready;let rows=[];
  else if(STORE.mode==='claude'){const q=await STORE.db.collection('scores').where('who','==',who).orderBy('happy','desc').limit(300).get();const best=new Map();q.docs.forEach(d=>{const x=d.data();const k=String(x.name||'').toLowerCase();if(!nameProblem(x.name)&&(!best.has(k)||best.get(k).happy<x.happy))best.set(k,{name:x.name,happy:x.happy,climb:x.climb})});rows=[...best.values()]}
  else{const best=new Map();local.get('gr-scores',[]).filter(x=>x.who===who).forEach(x=>{const k=x.name.toLowerCase();if(!best.has(k)||best.get(k).happy<x.happy)best.set(k,x)});rows=[...best.values()]}
  return rows.filter(r=>!nameProblem(r.name)).sort((a,b)=>b.happy-a.happy).slice(0,100)}
-async function submitSurvey(answers,ctx){await STORE.ready;const body={answers,who:ctx.who,happy:ctx.happy??null,climb:ctx.climb??null,arrival:ctx.base??null,day:ctx.day??null,v:VERSION};
+function clientId(){let id=local.get('gr-cid','');if(!/^[a-z0-9-]{16,40}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')).toLowerCase();local.set('gr-cid',id)}return id}
+async function submitSurvey(answers,ctx){await STORE.ready;const cid=clientId();const body={cid,answers,who:ctx.who,happy:ctx.happy??null,climb:ctx.climb??null,arrival:ctx.base??null,day:ctx.day??null,v:VERSION};
  if(STORE.mode==='supabase'){const r=await sb('/rest/v1/rpc/gr_submit_survey',{method:'POST',body:JSON.stringify({p:body})});if(r&&r.ok===false)throw new Error(r.reason||'NOT SAVED');return}
- if(STORE.mode==='claude'){await STORE.db.collection('survey').add(Object.assign({at:Date.now()},body));return}
- const all=local.get('gr-survey',[]);all.push(body);local.set('gr-survey',all)}
+ if(STORE.mode==='claude'){await STORE.db.collection('survey').add(Object.assign({at:Date.now()},body));return} // latest per cid counts
+ const all=local.get('gr-survey',[]).filter(x=>x.cid!==cid);all.push(body);local.set('gr-survey',all)}
 
 /* ---------- panel over the game screen ---------- */
 let panel=null;
@@ -81,7 +82,10 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const 
 const btn=(label,fn,cls='')=>el('button',{type:'button',class:'gbtn '+cls,on:{click:fn}},label);
 
 /* survey */
-function survey(ctx){const answers={};let page=0;
+function survey(ctx,change){const me=local.get('gr-survey-me',null);
+ if(me&&me.answers&&!change){open(p=>p.append(el('h2',{},'THANK YOU!'),el('p',{},"You've already answered the survey on this device."),el('p',{class:'gsmall'},'You can change your answers: they replace the ones you sent before.'),
+  el('div',{class:'grow'},btn('CHANGE MY ANSWERS',()=>survey(ctx,true),'gyes'),btn('CLOSE',close))));return}
+ const answers=Object.assign({},change&&me?me.answers:{});let page=0;
  const draw=()=>open(p=>{const s=SURVEY[page];
   p.append(el('h2',{},'SURVEY '+(page+1)+'/'+SURVEY.length),el('h3',{},s.title),el('p',{class:'gsmall'},'Anonymous, about two minutes. Skip any question you like.'));
   s.qs.forEach(q=>{const id='q_'+q.id,sel=el('select',{id},el('option',{value:''},'Choose\u2026'),...q.o.map(o=>el('option',{value:o},o)),el('option',{value:'Prefer not to say'},'Prefer not to say'));
@@ -90,10 +94,10 @@ function survey(ctx){const answers={};let page=0;
   const row=el('div',{class:'grow'});
   row.append(page?btn('\u25C0 BACK',()=>{page--;draw()}):btn('CANCEL',close));
   row.append(page<SURVEY.length-1?btn('NEXT \u25B6',()=>{page++;draw()},'gyes'):btn('SEND',async e=>{e.target.disabled=true;e.target.textContent='SENDING\u2026';
-   try{await submitSurvey(answers,ctx);thanks(ctx)}catch(err){e.target.disabled=false;e.target.textContent='SEND';msg.textContent='COULD NOT SEND: '+String(err.message||err).toUpperCase()}},'gyes'));
+   try{await submitSurvey(answers,ctx);local.set('gr-survey-me',{answers,at:Date.now()});thanks(ctx,change)}catch(err){e.target.disabled=false;e.target.textContent='SEND';msg.textContent='COULD NOT SEND: '+String(err.message||err).toUpperCase()}},'gyes'));
   const msg=el('p',{class:'gerr'});p.append(row,msg);p.scrollTop=0});
  draw()}
-function thanks(ctx){open(p=>{p.append(el('h2',{},'THANK YOU!'),el('p',{},'Your answers help test the model behind this game and the options for the Gotschnabahn.'),
+function thanks(ctx,changed){open(p=>{p.append(el('h2',{},'THANK YOU!'),el('p',{},(changed?'Your answers are updated. They help':'Your answers help')+' test the model behind this game and the options for the Gotschnabahn.'),
   el('div',{class:'grow'},btn('SEE HOW YOU RANK',()=>rank(ctx),'gyes'),btn('DONE',close)))})}
 
 /* ranking */

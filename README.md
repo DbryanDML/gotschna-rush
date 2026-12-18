@@ -17,6 +17,7 @@ Play: https://dbryandml.github.io/gotschna-rush/ (once GitHub Pages is switched 
 | `online.js` | Survey, leaderboard with name checks, and sharing |
 | `config.js` | Database address and public key, and the link people share |
 | `supabase/setup.sql` | Database setup for the leaderboard and survey |
+| `supabase/update-1-survey-once.sql` | Update for databases set up before 18 Dec 2026: one set of survey answers per browser |
 
 ## Setting up
 
@@ -41,3 +42,5 @@ insert into gr_blocklist values ('someword', false);           -- block a word a
 ## Survey
 
 The survey is anonymous: drop-down answers only, no names or e-mails, and it is not linked to leaderboard names. Answers are only readable in the Supabase dashboard (`gr_survey` table). The questions are in `online.js` (`SURVEY`).
+
+One set of answers per person, as far as is possible without a login: each browser keeps a random id, and answering again from the same browser replaces its earlier answers (`client_id`, `updated_at`). At most 3 new sets of answers per internet address per day, so a family on one wifi can each answer. Someone could still answer again from another device; when analysing, near-identical answers from the same `ip_hash` within minutes can be counted once.
