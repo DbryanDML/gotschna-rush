@@ -57,7 +57,7 @@ STORE.ready=(async()=>{
  if(CFG.supabaseUrl&&CFG.supabaseKey){STORE.mode='supabase';return}
  try{if(window.claude&&window.claude.use){const db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);if(db){STORE.db=db;STORE.mode='claude';return}}}catch(e){}
  STORE.mode='local'})();
-async function sb(path,opts={}){const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,Object.assign({headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'}},opts));const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j}
+async function sb(path,opts={}){const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,Object.assign({headers:Object.assign({apikey:CFG.supabaseKey,'Content-Type':'application/json'},/^eyJ/.test(CFG.supabaseKey)?{Authorization:'Bearer '+CFG.supabaseKey}:{})},opts));const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j}
 async function submitScore(e){await STORE.ready;
  if(STORE.mode==='supabase'){const r=await sb('/rest/v1/rpc/gr_submit_score',{method:'POST',body:JSON.stringify({p_name:e.name,p_who:e.who,p_happy:e.happy,p_climb:e.climb,p_patience:e.pat,p_ski:e.ski,p_day:e.day,p_version:VERSION})});if(r&&r.ok===false)throw new Error(r.reason||'NOT SAVED');return}
  if(STORE.mode==='claude'){await STORE.db.collection('scores').add({name:e.name,who:e.who,happy:e.happy,climb:e.climb,pat:e.pat,ski:e.ski,day:e.day,v:VERSION,at:Date.now()});return}
