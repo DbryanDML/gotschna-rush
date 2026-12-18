@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gotschna rush</title>
+<meta name="claude:search" content="A style test for an 80s arcade-style browser game about queueing for a cable car at a ski resort. A pixel-art title screen with a dawn mountain and a choice of skier, and a queue scene seen from a tunnel with a role-playing dialogue box of choices and a patience meter. Retro, chiptune, portrait like an upright arcade cabinet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=block" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07081a;--ink:#e8ecff;--red:#c8102e;--yel:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1a1f4d 0,var(--bg) 70%) fixed;color:var(--ink);font:13px/1.8 "Press Start 2P",monospace;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px 8px 24px;overflow-x:clip}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.cab{width:fit-content;max-width:100%;background:linear-gradient(#b3121f,#6d0a13);border-radius:20px 20px 10px 10px;padding:8px;box-shadow:0 0 0 3px #2a0508,0 24px 60px #000b}
+.mq{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#000;color:var(--yel);padding:4px 4px 4px 12px;border-radius:8px;font-size:clamp(13px,3.6vw,18px);text-shadow:2px 2px 0 var(--red),0 0 12px #ffd23f77}
+.mq button{font-size:13px;background:#000;color:#fff;border:2px solid #ffffff33;border-radius:8px;padding:8px 10px;min-height:44px;text-shadow:none;white-space:nowrap}
+.mq button[aria-pressed=true]{border-color:var(--yel);color:var(--yel)}
+.mqb{display:flex;gap:6px}#quit{min-width:44px}
+.bez{margin:6px auto 0;background:#111;padding:5px;border-radius:10px;box-shadow:inset 0 0 0 3px #2b2b2b;width:fit-content}
+canvas{display:block;width:min(calc(100vw - 42px),540px,max(240px,calc((100dvh - 190px)*.6)));height:auto;aspect-ratio:3/5;image-rendering:crisp-edges;image-rendering:pixelated;background:#000;border-radius:6px;cursor:pointer}
+.deck{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px 2px}
+.pad{display:flex;gap:4px}
+.pad button{width:44px;height:44px}
+.pad button{background:#1c1c22;color:#bbb;border:0;border-radius:6px;font-size:13px;box-shadow:0 3px 0 #000}
+.pad button:active,.ab button:active{transform:translateY(2px);box-shadow:none}
+.ab{display:flex;gap:8px;align-items:center}
+.ab button{width:50px;height:50px;border-radius:50%;border:0;font-size:16px;box-shadow:0 5px 0 #0009}
+.ab .a{background:var(--yel);color:#000}.ab .b{background:#3b5bb5;color:#fff}
+.scrwrap{position:relative}
+.gpanel{position:absolute;inset:0;background:#0b1030f5;color:#fff;overflow:auto;padding:14px 12px;font:11px/1.7 "Press Start 2P",monospace;border-radius:6px;z-index:2;overscroll-behavior:contain}
+.gpanel h2{font-size:14px;color:var(--yel);margin:0 0 6px;text-shadow:2px 2px 0 var(--red)}
+.gpanel h3{font-size:11px;color:#4fd6ff;margin:0 0 8px}
+.gpanel p{margin:6px 0}
+.gpanel label{display:block;margin:14px 0 6px}
+.gpanel select,.gpanel input{width:100%;font:16px system-ui,sans-serif;background:#16245a;color:#fff;border:2px solid #2c3f8a;border-radius:6px;padding:8px;min-height:44px}
+.gpanel input{font:16px "Press Start 2P",monospace;text-transform:uppercase;letter-spacing:1px}
+.gpanel select:focus,.gpanel input:focus{outline:3px solid var(--yel);outline-offset:1px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font:11px "Press Start 2P",monospace;background:#000;color:#fff;border:2px solid #ffffff55;border-radius:8px;text-decoration:none;cursor:pointer}
+.gbtn.gyes{background:var(--yel);color:#000;border-color:var(--yel)}
+.gbtn:disabled{opacity:.6}
+.grow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.gsmall{font-size:10px;color:#a9b0dc}
+.gerr{color:#ff6fa8;min-height:1.2em}
+.gboard{list-style:none;padding:0;margin:8px 0}
+.gboard li{display:flex;gap:6px;padding:7px 4px;border-bottom:1px solid #2c3f8a}
+.gboard .gn{flex:1;overflow-wrap:anywhere}.gboard .gh{color:var(--yel)}
+.gboard li.gme{background:#16245a;color:var(--yel)}
+.gurl{overflow-wrap:anywhere;color:#4fd6ff}
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+.cab{display:grid;grid-template-columns:auto auto;align-items:end;column-gap:12px}
+.mq{grid-column:1/-1}
+canvas{width:min(540px,max(240px,calc((100dvh - 130px)*.6)))}
+.deck{flex-direction:column;justify-content:flex-end;gap:22px;padding:0 6px 10px}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-areas:". u ." "l . r" ". d .";gap:2px}
+.pad [data-k=U]{grid-area:u}.pad [data-k=D]{grid-area:d}.pad [data-k=L]{grid-area:l}.pad [data-k=R]{grid-area:r}
+.ab{flex-direction:column-reverse}
+}
+.note{font-size:13px;max-width:460px;text-align:center;opacity:.75;margin:14px 8px 0}
+</style>
+<main class="cab">
+  <div class="mq"><span>GOTSCHNA RUSH</span><span class="mqb"><button id="snd" aria-pressed="false">♪ Off</button><button id="quit" aria-label="Quit this game">✕</button></span></div>
+  <div class="bez"><div class="scrwrap"><canvas id="scr" width="240" height="400" tabindex="-1" aria-label="Game screen. Tap to press A."></canvas></div></div>
+  <div class="deck">
+    <div class="pad"><button data-k="L" aria-label="Left">◀</button><button data-k="U" aria-label="Up">▲</button><button data-k="D" aria-label="Down">▼</button><button data-k="R" aria-label="Right">▶</button></div>
+    <div class="ab"><button class="b" data-k="B" aria-label="B, back">B</button><button class="a" data-k="A" aria-label="A, select">A</button></div>
+  </div>
+</main>
+<p class="note">Prototype, step 4 of 5: Alex, the family and the powder hounds on an Extreme Saturday. Every queue time comes from 20 recorded NetLogo days. Tap a choice twice to pick it; B goes back a step; ✕ quits. Keys: arrows, Enter = A, Esc = B. On iPhone, sound needs the silent switch off.</p>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="online.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
