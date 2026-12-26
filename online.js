@@ -3,7 +3,7 @@
    otherwise the claude.ai page database, otherwise this browser only. */
 (function(){
 const CFG=Object.assign({supabaseUrl:'',supabaseKey:'',shareUrl:'https://dbryandml.github.io/gotschna-rush/'},window.GR_CONFIG||{});
-const VERSION='proto-2026-12-23b';
+const VERSION='proto-2026-12-26';
 const CHAR_NAMES=['SINGLE SKIER','FAMILY','POWDER HOUNDS','THE COUPLE','TEENAGE FRIENDS','RETIRED LOCAL'];
 
 /* ---------- survey questions (edit here; see the survey doc) ---------- */
@@ -49,6 +49,14 @@ const cleanName=raw=>(raw||'').trim().replace(/\s+/g,' ').toUpperCase();
 const local={
  get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---------- family and group boards: ?g=NAME in the link; everyone in a group plays the same Saturday ---------- */
+const GROUP={name:null};
+(function(){let g=null;try{g=new URLSearchParams(location.search).get('g')}catch(e){}
+ if(g&&!nameProblem(g))GROUP.name=cleanName(g);else{const k=local.get('gr-group',null);if(k&&!nameProblem(k))GROUP.name=k}
+ if(GROUP.name)local.set('gr-group',GROUP.name)})();
+function groupDay(g){let h=7;for(const c of String(g||''))h=(h*31+c.charCodeAt(0))>>>0;return h%20}
+function groupUrl(g){const u=(CFG.shareUrl||location.origin+location.pathname).replace(/[?#].*$/,'');return g?u+'?g='+encodeURIComponent(g).replace(/%20/g,'+'):u}
+function setGroup(g){GROUP.name=g;local.set('gr-group',g)}
 const STORE={mode:'local',db:null,ready:null};
 STORE.ready=(async()=>{
  if(CFG.supabaseUrl&&CFG.supabaseKey){STORE.mode='supabase';return}
@@ -56,8 +64,11 @@ STORE.ready=(async()=>{
  STORE.mode='local'})();
 async function sb(path,opts={}){const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,Object.assign({headers:Object.assign({apikey:CFG.supabaseKey,'Content-Type':'application/json'},/^eyJ/.test(CFG.supabaseKey)?{Authorization:'Bearer '+CFG.supabaseKey}:{})},opts));const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j}
 async function submitScore(e){await STORE.ready;
- if(STORE.mode==='supabase'){const r=await sb('/rest/v1/rpc/gr_submit_score',{method:'POST',body:JSON.stringify({p_name:e.name,p_who:e.who,p_happy:e.happy,p_climb:e.climb,p_patience:e.pat,p_ski:e.ski,p_day:e.day,p_version:VERSION})});if(r&&r.ok===false)throw new Error(r.reason||'NOT SAVED');return}
- if(STORE.mode==='claude'){await STORE.db.collection('scores').add({name:e.name,who:e.who,happy:e.happy,climb:e.climb,pat:e.pat,ski:e.ski,day:e.day,v:VERSION,at:Date.now()});return}
+ if(STORE.mode==='supabase'){const base={p_name:e.name,p_who:e.who,p_happy:e.happy,p_climb:e.climb,p_patience:e.pat,p_ski:e.ski,p_day:e.day,p_version:VERSION};let r;
+  try{r=await sb('/rest/v1/rpc/gr_submit_score2',{method:'POST',body:JSON.stringify(Object.assign({p_grp:e.grp||null},base))})}
+  catch(err){if(!/gr_submit_score2|function|schema cache|404/i.test(String(err.message)))throw err;r=await sb('/rest/v1/rpc/gr_submit_score',{method:'POST',body:JSON.stringify(base)})} // database not yet updated: save without the group
+  if(r&&r.ok===false)throw new Error(r.reason||'NOT SAVED');return}
+ if(STORE.mode==='claude'){await STORE.db.collection('scores').add({name:e.name,who:e.who,happy:e.happy,climb:e.climb,pat:e.pat,ski:e.ski,day:e.day,grp:e.grp||null,v:VERSION,at:Date.now()});return}
  const all=local.get('gr-scores',[]);all.push(Object.assign({at:Date.now()},e));local.set('gr-scores',all.slice(-200))}
 async function topScores(who){await STORE.ready;let rows=[];
  if(STORE.mode==='supabase')rows=await sb('/rest/v1/gr_leaderboard?select=name,happy,climb,created_at&who=eq.'+who+'&order=happy.desc,created_at.asc&limit=100');
@@ -65,6 +76,11 @@ async function topScores(who){await STORE.ready;let rows=[];
  else{const best=new Map();local.get('gr-scores',[]).filter(x=>x.who===who).forEach(x=>{const k=x.name.toLowerCase();if(!best.has(k)||best.get(k).happy<x.happy)best.set(k,x)});rows=[...best.values()]}
  return rows.filter(r=>!nameProblem(r.name)).sort((a,b)=>b.happy-a.happy).slice(0,100)}
 function clientId(){let id=local.get('gr-cid','');if(!/^[a-z0-9-]{16,40}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')).toLowerCase();local.set('gr-cid',id)}return id}
+async function groupScores(g){await STORE.ready;let rows=[];
+ if(STORE.mode==='supabase')rows=await sb('/rest/v1/rpc/gr_group_board',{method:'POST',body:JSON.stringify({p_grp:g})})||[];
+ else{const all=STORE.mode==='claude'?(await STORE.db.collection('scores').where('grp','==',g).limit(500).get()).docs.map(d=>d.data()):local.get('gr-scores',[]).filter(x=>x.grp===g);
+  const best=new Map();all.forEach(x=>{const k=String(x.name||'').toLowerCase();if(!best.has(k)||best.get(k).happy<x.happy)best.set(k,x)});rows=[...best.values()]}
+ return rows.filter(r=>!nameProblem(r.name)).sort((a,b)=>b.happy-a.happy).slice(0,50)}
 async function submitSurvey(answers,ctx){await STORE.ready;const cid=clientId();const body={cid,answers,who:ctx.who,happy:ctx.happy??null,climb:ctx.climb??null,arrival:ctx.base??null,day:ctx.day??null,v:VERSION};
  if(STORE.mode==='supabase'){const r=await sb('/rest/v1/rpc/gr_submit_survey',{method:'POST',body:JSON.stringify({p:body})});if(r&&r.ok===false)throw new Error(r.reason||'NOT SAVED');return}
  if(STORE.mode==='claude'){await STORE.db.collection('survey').add(Object.assign({at:Date.now()},body));return} // latest per cid counts
@@ -78,7 +94,7 @@ function open(build){close();panel=document.createElement('div');panel.className
  // survey pages start at the top with nothing opened (on a phone, focusing a drop-down opens its list); other panels focus their first field or button
  if(panel.querySelector('select')){const h=panel.querySelector('h2');panel.scrollTop=0;if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}}
  else{const f=panel.querySelector('input,button');f&&f.focus()}}
-const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,fn])=>e.addEventListener(ev,fn));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.flat().forEach(k=>e.append(k instanceof Node?k:document.createTextNode(String(k))));return e};
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,fn])=>e.addEventListener(ev,fn));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.flat().filter(k=>k!=null&&k!==false).forEach(k=>e.append(k instanceof Node?k:document.createTextNode(String(k))));return e};
 const btn=(label,fn,cls='')=>el('button',{type:'button',class:'gbtn '+cls,on:{click:fn}},label);
 
 /* survey */
@@ -110,15 +126,15 @@ function thanks(ctx,changed){open(p=>{p.append(el('h2',{},'THANK YOU!'),el('p',{
 /* ranking */
 function rank(ctx){const saved=local.get('gr-name','');
  open(p=>{const inp=el('input',{id:'gname',maxlength:'12',autocomplete:'nickname',autocapitalize:'characters',spellcheck:'false',value:saved}),msg=el('p',{class:'gerr'});
-  p.append(el('h2',{},'SEE HOW YOU RANK'),el('p',{},'Happiness '+ctx.happy+' as '+CHAR_NAMES[ctx.who]+'.'),el('label',{for:'gname'},'Your name on the board (3\u201312 characters, keep it friendly):'),inp,msg,
+  p.append(el('h2',{},'SEE HOW YOU RANK'),el('p',{},'Happiness '+ctx.happy+' as '+CHAR_NAMES[ctx.who]+'.'+(GROUP.name?' It also goes on the '+GROUP.name+' board.':'')),el('label',{for:'gname'},'Your name on the board (3\u201312 characters, keep it friendly):'),inp,msg,
    el('p',{class:'gsmall'},'Names are checked automatically. Rude or illegal names are refused or removed.'),
    el('div',{class:'grow'},btn('SAVE',async e=>{const prob=nameProblem(inp.value);if(prob){msg.textContent=prob;return}
      const name=cleanName(inp.value);e.target.disabled=true;e.target.textContent='SAVING\u2026';
-     try{await submitScore(Object.assign({},ctx,{name}));local.set('gr-name',name);board(ctx.who,name,ctx.happy)}catch(err){e.target.disabled=false;e.target.textContent='SAVE';msg.textContent=String(err.message||err).toUpperCase().slice(0,80)}},'gyes'),
-    btn('JUST LOOK',()=>board(ctx.who,null,null)),btn('CANCEL',close)));
+     try{await submitScore(Object.assign({},ctx,{name,grp:GROUP.name}));local.set('gr-name',name);GROUP.name?groupBoard(name):board(ctx.who,name,ctx.happy)}catch(err){e.target.disabled=false;e.target.textContent='SAVE';msg.textContent=String(err.message||err).toUpperCase().slice(0,80)}},'gyes'),
+    btn('JUST LOOK',()=>GROUP.name?groupBoard(null):board(ctx.who,null,null)),btn('CANCEL',close)));
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')p.querySelector('.gyes').click()})})}
 function board(who,me,myHappy){open(async p=>{const head=el('h2',{},'TOP 10'),sub=el('h3',{},CHAR_NAMES[who]),list=el('ol',{class:'gboard'}),note=el('p',{class:'gsmall'},'LOADING\u2026');
-  p.append(head,sub,list,note,el('div',{class:'grow'},btn('\u25C0',()=>board((who+5)%6,me,myHappy)),btn('\u25B6',()=>board((who+1)%6,me,myHappy)),btn('CLOSE',close,'gyes')));
+  p.append(head,sub,list,note,el('div',{class:'grow'},btn('\u25C0',()=>board((who+5)%6,me,myHappy)),btn('\u25B6',()=>board((who+1)%6,me,myHappy)),GROUP.name?btn('MY GROUP',()=>groupBoard(me)):null,btn('CLOSE',close,'gyes')));
   try{const rows=await topScores(who);if(!panel)return;
    rows.slice(0,10).forEach((r,i)=>list.append(el('li',{class:me&&r.name===me?'gme':''},el('span',{},String(i+1).padStart(2,' ')+'. '),el('span',{class:'gn'},r.name),el('span',{class:'gh'},String(r.happy)))));
    const pos=me?rows.findIndex(r=>r.name===me):-1;
@@ -126,12 +142,30 @@ function board(who,me,myHappy){open(async p=>{const head=el('h2',{},'TOP 10'),su
   }catch(err){note.textContent='COULD NOT LOAD THE BOARD.'}})}
 
 /* sharing */
-async function share(ctx){const url=CFG.shareUrl||location.href;
- const text=ctx&&ctx.happy!=null?'I got happiness '+ctx.happy+' as '+CHAR_NAMES[ctx.who].toLowerCase()+' in Gotschna rush, the great Klosters queue game. Can you beat the queue?':'Gotschna rush: can you beat the Saturday queue at the Gotschnabahn in Klosters?';
+function shareText(ctx){const who=ctx&&ctx.happy!=null?CHAR_NAMES[ctx.who].toLowerCase():null,mins=ctx&&ctx.climb!=null?ctx.climb:null;
+ const mine=who?'I played as the '+who+' and got up the Gotschna'+(mins!=null?' in '+mins+' minutes':'')+' with happiness '+ctx.happy+'.':'';
+ if(GROUP.name)return '\u26F7\uFE0F Gotschna rush family challenge: '+GROUP.name+'! Same Saturday, same queue at the Gotschnabahn. '+(mine?mine+' ':'')+'Can you beat me? Open the link, play and save your score to our board:';
+ return mine?'\u26F7\uFE0F '+mine+' Can you beat the Saturday queue in Klosters? Gotschna rush, a free game:':'\u26F7\uFE0F Gotschna rush: can you beat the Saturday queue at the Gotschnabahn in Klosters? A free game for the whole family:'}
+async function share(ctx){const url=groupUrl(GROUP.name);
+ const text=shareText(ctx);
  if(navigator.share){try{await navigator.share({title:'Gotschna rush',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
  open(p=>{const mail='mailto:?subject='+encodeURIComponent('Gotschna rush')+'&body='+encodeURIComponent(text+'\n\n'+url),msg=el('p',{class:'gsmall'});
   p.append(el('h2',{},'SHARE THE GAME'),el('p',{},text),el('p',{class:'gurl'},url),
    el('div',{class:'grow'},el('a',{class:'gbtn gyes',href:mail,target:'_blank',rel:'noopener'},'EMAIL'),btn('COPY LINK',async()=>{try{await navigator.clipboard.writeText(text+' '+url);msg.textContent='COPIED. PASTE IT INTO ANY MESSAGE.'}catch(e){msg.textContent='COPY THE LINK ABOVE BY HAND.'}}),btn('CLOSE',close)),msg)})}
 
-window.GR_ONLINE={survey,rank,board,share,close,isOpen:()=>!!panel,nameProblem,get mode(){return STORE.mode},CHAR_NAMES};
+function groupBoard(me){const g=GROUP.name;if(!g)return groupPanel(null);open(async p=>{const list=el('ol',{class:'gboard'}),note=el('p',{class:'gsmall'},'LOADING\u2026');
+  p.append(el('h2',{},g),el('h3',{},'YOUR GROUP\u2019S BOARD'),list,note,el('div',{class:'grow'},btn('SEND LINK',()=>share(null),'gyes'),btn('ALL PLAYERS',()=>board(0,me,null)),btn('CLOSE',close)));
+  try{const rows=await groupScores(g);if(!panel)return;
+   rows.forEach((r,i)=>list.append(el('li',{class:me&&r.name===me?'gme':''},el('span',{},String(i+1).padStart(2,' ')+'. '),el('span',{class:'gn'},r.name),el('span',{class:'gc'},(CHAR_NAMES[r.who]||'').split(' ')[0]),el('span',{class:'gh'},String(r.happy)))));
+   note.textContent=!rows.length?'NOBODY YET. PLAY A ROUND AND SAVE YOUR SCORE!':'BEST RUN PER PERSON. EVERYONE IN '+g+' PLAYS THE SAME SATURDAY.'+(STORE.mode==='local'?' THIS BROWSER ONLY.':'');
+  }catch(err){note.textContent='COULD NOT LOAD THE GROUP BOARD.'}})}
+function groupPanel(ctx){open(p=>{const g=GROUP.name;
+ if(g){p.append(el('h2',{},'FAMILY CHALLENGE'),el('p',{},'You are in the group '+g+'. Everyone who opens your link plays the same Saturday, and their saved scores go on your group\u2019s board.'),el('p',{class:'gurl'},groupUrl(g)),
+  el('div',{class:'grow'},btn('SEND THE LINK',()=>share(ctx),'gyes'),btn('GROUP BOARD',()=>groupBoard(local.get('gr-name',null))),btn('LEAVE GROUP',()=>{setGroup(null);try{history.replaceState(null,'',location.pathname)}catch(e){}groupPanel(ctx)}),btn('CLOSE',close)));return}
+ const inp=el('input',{id:'ggroup',maxlength:'12',autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'E.G. THE MUELLERS'}),msg=el('p',{class:'gerr'});
+ p.append(el('h2',{},'FAMILY CHALLENGE'),el('p',{},'Make a group for your family or friends. Everyone with the link plays the same Saturday and gets their own group board.'),
+  el('label',{for:'ggroup'},'Group name (3\u201312 characters, keep it friendly):'),inp,msg,
+  el('div',{class:'grow'},btn('MAKE GROUP',()=>{const prob=nameProblem(inp.value);if(prob){msg.textContent=prob;return}setGroup(cleanName(inp.value));try{history.replaceState(null,'','?g='+encodeURIComponent(GROUP.name).replace(/%20/g,'+'))}catch(e){}groupPanel(ctx)},'gyes'),btn('CLOSE',close)));
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')p.querySelector('.gyes').click()})})}
+window.GR_ONLINE={survey,rank,board,share,close,groupPanel,groupBoard,isOpen:()=>!!panel,nameProblem,get mode(){return STORE.mode},CHAR_NAMES,get group(){return GROUP.name},groupDay};
 })();

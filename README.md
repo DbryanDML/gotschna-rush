@@ -18,6 +18,8 @@ Play: https://dbryandml.github.io/gotschna-rush/ (once GitHub Pages is switched 
 | `config.js` | Database address and public key, and the link people share |
 | `supabase/setup.sql` | Database setup for the leaderboard and survey |
 | `supabase/update-1-survey-once.sql` | Update for databases set up before 18 Dec 2026: one set of survey answers per browser |
+| `supabase/update-2-groups.sql` | Update for databases set up before 26 Dec 2026: family and group boards |
+| `og.jpg` | The picture shown when the link is shared (WhatsApp, LinkedIn, etc.) |
 
 ## Setting up
 
@@ -37,6 +39,16 @@ To moderate, in the Supabase SQL editor:
 ```sql
 update gr_scores set hidden = true where name = 'SOME NAME';   -- remove a name from the board
 insert into gr_blocklist values ('someword', false);           -- block a word anywhere in names
+```
+
+## Family and group boards
+
+Anyone can make a group from the title screen or the results menu (**Family challenge**). The group name follows the same rules as player names. The link becomes `…/gotschna-rush/?g=THE+MUELLERS`; everyone who opens it plays the same recorded Saturday, and saved scores go on the group's board (best run per person, any character) as well as the main board. The group is remembered in that browser until the player leaves it.
+
+To moderate a group, in the Supabase SQL editor:
+
+```sql
+update gr_scores set hidden = true where grp = 'SOME GROUP';   -- hide a whole group
 ```
 
 ## Survey

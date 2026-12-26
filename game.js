@@ -265,7 +265,7 @@ const QLINES=['THE QUEUE HAS THREE SPEEDS: SHUFFLE, STOP AND SIGH.','SOMEONE TUR
 const KIDLINES=['"ARE WE THERE YET?" "WE HAVE NOT LEFT THE BOTTOM YET." "ARE WE THERE YET?"','THE 6-YEAR-OLD HAS FOUND A FASCINATING BIT OF SNOW AND WILL NOT BE MOVED.','THE 8-YEAR-OLD ASKS WHY THE LIFT IS CALLED A LIFT IF IT DOES NOT LIFT.'];
 let G={},scr={mode:'help'},title={ch:0,msg:''},hist=[];
 const rnd=Math.random;
-function newGame(sameDay){const day=sameDay&&G.day!=null?G.day:(rnd()*20|0),who=title.ch;hist=[];
+function newGame(sameDay){const grp=window.GR_ONLINE&&GR_ONLINE.group,day=grp?GR_ONLINE.groupDay(grp):sameDay&&G.day!=null?G.day:(rnd()*20|0),who=title.ch;hist=[];
  G={day,who,pat:100,ticket:null,cls:'holder',optIx:null,mode:null,train:0,clock:null,T:null,now:null,ent:0,ghost:null,g2:null,stages:null,topPen:0,coffeeMin:0,spent:{queue:0,rooms:0,mid:0,ride:0},still:0,shuffle:0,events:0,switched:null,toilet:false,warned:false,gateB:null,badges:[],qline:rnd()*QLINES.length|0,phone:true,coffeeSaved:false,seenRooms:false,crowdT:null,lastCode:-1,buckle:false,party:WHO[who].party,mult:WHO[who].mult,school:false,tears:false,splitUp:false,drain:0,splits:0}}
 const W_=()=>WHO[G.who];
 const bonusText=()=>G.who===1&&G.school?'NO TEARS: STAY TOGETHER, NO MISHAPS':W_().bonus;
@@ -636,7 +636,7 @@ function drawTitle(){ctx.drawImage(bgT,0,0);
  else if(title.msg)txt(title.msg,120,114,P.pink,{a:'c',out:P.blk});
  else if((t>>5)%3<2)txt(((t>>6)&1)?'PRESS A TO START':'INSERT SKI PASS',120,114,P.yel,{a:'c',out:P.blk});
  if(loaded&&!title.msg)title.btn=button(120,132,'HOW TO PLAY','B','#3b5bb5',P.wht);
- if(loaded&&!title.msg&&window.GR_ONLINE)title.sbtn=button(120,156,'SHARE','S','#2e8b57',P.wht);else title.sbtn=null;
+ if(loaded&&!title.msg&&window.GR_ONLINE){const g=GR_ONLINE.group;title.sbtn=button(120,156,'SHARE','S','#2e8b57',P.wht);title.fbtn=button(120,180,g?'GROUP: '+g:'FAMILY CHALLENGE','F','#c8102e',P.wht);if(g)txt('SAME SATURDAY FOR THE GROUP',120,206,P.yel,{a:'c',out:P.blk})}else{title.sbtn=null;title.fbtn=null}
  txt('CHOOSE YOUR SKIER',120,336,P.cyan,{a:'c'});
  if(SKS.skiers_s)for(let i=0;i<6;i++)skier(0,i,i*40,352+(((t>>4)+i)&1?-1:0));else [44,120,196].forEach((cx,i)=>drawChar(i,cx,358+(((t>>4)+i)&1?-1:0),2,false));}
 function drawPick(){px(ctx,P.ink,0,0,W,H);
@@ -659,7 +659,8 @@ function drawRun(){const c=codeAt(G.now);drawScene(sceneFor(c));hud();ctx.drawIm
  L.slice(0,5).forEach((l,i)=>{if(left<=0)return;txt(l.slice(0,left),14,307+i*11,P.wht);left-=l.length+1});
  txt(scr.speed>1?'A: NORMAL SPEED':'A: FAST FORWARD',120,384,P.mute,{a:'c'});}
 function bar(x,y,w,v,col){px(ctx,'#1b2340',x,y,w,6);px(ctx,col,x,y,Math.round(w*v/100),6)}
-const END_MENU=['TAKE THE SURVEY','SEE HOW YOU RANK','SHARE THE GAME','PLAY ANOTHER DAY','SAME DAY AGAIN','BACK TO THE TITLE'];
+// in a group everyone plays the same Saturday, so there is no 'another day'
+const endMenu=()=>{const g=window.GR_ONLINE&&GR_ONLINE.group;return g?['TAKE THE SURVEY','SEE HOW YOU RANK','GROUP: '+g,'SHARE THE GAME','PLAY AGAIN','BACK TO THE TITLE']:['TAKE THE SURVEY','SEE HOW YOU RANK','FAMILY CHALLENGE','SHARE THE GAME','PLAY ANOTHER DAY','SAME DAY AGAIN','BACK TO THE TITLE']};
 function drawRes(){px(ctx,P.ink,0,0,W,H);
  const p=scr.page,el=t-scr.t0;
  if(p===0){ctx.drawImage(bgP,0,28,W,88,0,0,W,88);px(ctx,P.blue,0,88,W,1);txt('AT THE TOP',120,8,P.yel,{a:'c',out:P.blk});txt('GOTSCHNAGRAT '+hm(G.top),120,22,P.wht,{a:'c',out:P.blk});
@@ -699,7 +700,7 @@ function drawRes(){px(ctx,P.ink,0,0,W,H);
   txt('A: NEXT',120,384,P.mute,{a:'c'});}
  else{txt('WHAT NEXT?',120,24,P.yel,{a:'c',s:2,sh:P.red});
   if(scr.msg)wrap(scr.msg,27).forEach((l,i)=>txt(l,120,64+i*11,P.pink,{a:'c'}));
-  scr.cy=[];END_MENU.forEach((c,i)=>{const y=120+i*24,on=i===scr.sel;scr.cy.push(y);if(on)spr(ctx,ARW,{y:P.yel},30+((t>>4)&1),y);txt(c,42,y,on?P.yel:P.wht)});
+  scr.cy=[];endMenu().forEach((c,i)=>{const y=112+i*22,on=i===scr.sel;scr.cy.push(y);if(on)spr(ctx,ARW,{y:P.yel},30+((t>>4)&1),y);txt(c,42,y,on?P.yel:P.wht)});
   txt('HAPPINESS '+G.sc.happy+' AS '+(window.GR_ONLINE?GR_ONLINE.CHAR_NAMES[G.who]:''),120,284,P.cyan,{a:'c'});}
 }
 function drawOver(){px(ctx,P.blk,0,0,W,H);
@@ -747,17 +748,20 @@ function key(k){
  if((scr.mode==='res'||scr.mode==='over'||scr.mode==='quit'||scr.mode==='pick')&&k==='A'&&scr.born!=null&&t-scr.born<LOCK)return;
  if(scr.mode==='res'){const p=scr.page;
   if(p<4){if(k==='A'){if(p===1&&t-scr.t0<20+new Set(G.badges).size*40){scr.t0=-1e4;return}scr.page++;scr.t0=t;scr.born=t;beep(880)}else if(k==='B'&&p>0){scr.page--;scr.t0=-1e4}return}
-  if(k==='U'){scr.sel=(scr.sel+5)%6;scr.msg=null}else if(k==='D'){scr.sel=(scr.sel+1)%6;scr.msg=null}else if(k==='B'){scr.page=3}
+  const nm=endMenu().length;if(k==='U'){scr.sel=(scr.sel+nm-1)%nm;scr.msg=null}else if(k==='D'){scr.sel=(scr.sel+1)%nm;scr.msg=null}else if(k==='B'){scr.page=3}
   else if(k==='A')endChoice(scr.sel);return}
  if(scr.mode==='over'){if(k==='U'||k==='D')scr.sel^=1;else if(k==='A'){if(scr.sel===0){title.same=false;ch1()}else scr={mode:'title'}}return}
 }
 const resCtx=()=>({who:G.who,happy:G.sc.happy,climb:G.climb,pat:G.pat,ski:G.sc.ski,day:G.day,base:G.base});
-function endChoice(i){const O=window.GR_ONLINE;if(i<3&&!O){scr.msg='NOT AVAILABLE HERE.';return}if(i===0)O.survey(resCtx());else if(i===1)O.rank(resCtx());else if(i===2)O.share(resCtx());else if(i===3){title.same=false;ch1()}else if(i===4){title.same=true;ch1()}else scr={mode:'title'}}
+function endChoice(i){const O=window.GR_ONLINE,c=endMenu()[i]||'';const online=/SURVEY|RANK|FAMILY|GROUP|SHARE/.test(c);if(online&&!O){scr.msg='NOT AVAILABLE HERE.';return}
+ if(c==='TAKE THE SURVEY')O.survey(resCtx());else if(c==='SEE HOW YOU RANK')O.rank(resCtx());else if(c==='FAMILY CHALLENGE'||c.startsWith('GROUP:'))O.groupPanel(resCtx());else if(c==='SHARE THE GAME')O.share(resCtx());
+ else if(c==='PLAY ANOTHER DAY'||c==='PLAY AGAIN'){title.same=false;ch1()}else if(c==='SAME DAY AGAIN'){title.same=true;ch1()}else scr={mode:'title'}}
 function quit(){if(scr.mode==='help'||scr.mode==='title'||scr.mode==='pick'||scr.mode==='quit')return;scr={mode:'quit',back:scr,sel:0,born:t};beep(330)}
 const KM={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',Enter:'A',' ':'A',z:'A',Z:'A',Escape:'B',x:'B',X:'B',Backspace:'B'};
 addEventListener('keydown',e=>{const k=KM[e.key];if(e.target.closest?.('.gpanel')){if(e.key==='Escape')window.GR_ONLINE&&GR_ONLINE.close();return}if(!k||e.target.closest?.('.mq button'))return;e.preventDefault();if(e.repeat&&scr.mode==='mash')return;key(k)});
 document.querySelectorAll('[data-k]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();key(b.dataset.k)});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();key(b.dataset.k)}})});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ if(scr.mode==='title'&&title.fbtn&&loaded){const [bx,by,bw,bh]=title.fbtn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){GR_ONLINE.groupPanel(null);return}}
  if(scr.mode==='title'&&title.sbtn&&loaded){const [bx,by,bw,bh]=title.sbtn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){GR_ONLINE.share(null);return}}
  if(scr.mode==='title'&&title.btn&&loaded){const [bx,by,bw,bh]=title.btn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){key('B');return}}
  if(scr.mode==='title'&&loaded&&y>=328&&y<392){title.ch=Math.max(0,Math.min(5,Math.floor(x/40)));title.msg='';key('A');return}
