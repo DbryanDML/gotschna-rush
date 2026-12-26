@@ -3,30 +3,27 @@
    otherwise the claude.ai page database, otherwise this browser only. */
 (function(){
 const CFG=Object.assign({supabaseUrl:'',supabaseKey:'',shareUrl:'https://dbryandml.github.io/gotschna-rush/'},window.GR_CONFIG||{});
-const VERSION='proto-2026-12-18';
-const CHAR_NAMES=['ALEX','FAMILY','POWDER HOUNDS','THE COUPLE','TEENAGE FRIENDS','RETIRED LOCAL'];
+const VERSION='proto-2026-12-23b';
+const CHAR_NAMES=['SINGLE SKIER','FAMILY','POWDER HOUNDS','THE COUPLE','TEENAGE FRIENDS','RETIRED LOCAL'];
 
 /* ---------- survey questions (edit here; see the survey doc) ---------- */
 const SURVEY=[
  {title:'ABOUT YOUR SKIING',qs:[
-  {id:'days',q:'How many days a season do you ski from Klosters?',o:['First time','1–3','4–10','11–30','More than 30']},
-  {id:'arrive',q:'On a busy Saturday, when do you usually reach the Gotschnabahn?',o:['Before 08:00','08:00–08:30','08:30–09:00','09:00–09:30','09:30–10:00','10:00–11:00','After 11:00']},
+  {id:'days',q:'How many days a season do you ski from Klosters?',o:['First time','A few days','Most weekends','Most days']},
+  {id:'arrive',q:'On a busy Saturday, when do you usually reach the Gotschnabahn?',o:['Before 08:00','08:00–08:30','08:30–09:00','09:00–09:30','09:30–10:00','10:00–11:00','After 11:00','I avoid busy Saturdays']},
   {id:'travel',q:'How do you usually get there?',o:['Train','Car','Local bus','On foot from home or hotel','Other']},
   {id:'ticket',q:'What ticket do you usually have?',o:['Season pass','Bought online in advance','Bought at the counter on the day','Hotel or package','Other']},
-  {id:'group',q:'How many are usually in your group?',o:['On my own','2','3–4','5 or more','With a ski-school class']},
-  {id:'giveup',q:'On a busy day, how long will you queue before giving up and going elsewhere?',o:['Under 15 min','15–30 min','30–45 min','45–60 min','Over an hour','I never give up']},
-  {id:'again',q:'After your first run, how do you usually go up again?',o:['Gotschnabahn from the bottom','Gotschnabahn from the mid station','Other Parsenn lifts','I only ski down at the end of the day']}]},
+  {id:'giveup',q:'On a busy day, how long will you queue before giving up and going elsewhere?',o:['Under 15 min','15–30 min','30–45 min','45–60 min','Over an hour','I wait however long it takes']}]},
  {title:'SPREADING THE MORNING',qs:[
-  {id:'price_shift',q:'Would a cheaper ticket change when you arrive?',o:['Yes, earlier, for an early-bird price','Yes, later, for an off-peak price','Maybe, it depends on the discount','No, my time is fixed']},
-  {id:'discount',q:'What discount would make you move your arrival by an hour?',o:['CHF 5','CHF 10','CHF 20','More than CHF 20','No discount would']},
-  {id:'slot',q:'Would you book a free time slot for the lift in advance if it meant almost no queue?',o:['Yes','Maybe','No']},
-  {id:'priority',q:'Would you pay extra for a priority lane?',o:['No','Up to CHF 5','Up to CHF 10','More than CHF 10']}]},
+  {id:'discount',q:'What discount would make you come an hour earlier or later?',o:['CHF 5','CHF 10','CHF 20','More than CHF 20','No discount would','My time is fixed']},
+  {id:'slot',q:'Would you book a free time slot in advance, if you then had to arrive at that time but queued very little?',o:['Yes','Maybe','No']},
+  {id:'priority',q:'Would you pay extra for a priority lane?',o:['No, it\u2019s not worth it to me','Up to CHF 5','Up to CHF 10','More than CHF 10','No, I don\u2019t like priority lanes']}]},
  {title:'THE LIFT\u2019S FUTURE',qs:[
-  {id:'matters',q:'What matters most to you in a new lift?',o:['Shorter queue at the bottom','No waiting at the mid station','A faster ride','Keeping a stop at the mid station','Ticket price','How it looks in the landscape']},
-  {id:'midstop',q:'How important is a stop at the mid station (Gotschnaboden), for example for sledging?',o:['Very important','Quite important','Not very important','Not important','Don\u2019t know']},
-  {id:'sledge',q:'How often do you sledge down from Gotschnaboden?',o:['Most visits','Sometimes','Rarely','Never']},
-  {id:'prefer',q:'Which would you prefer for the future?',o:['Today\u2019s lifts with quick fixes','Bigger cable cars on today\u2019s line','Two parallel cable cars','A gondola','A 3S lift','No preference','Don\u2019t know']},
-  {id:'home',q:'Where do you live?',o:['Klosters or Davos','Elsewhere in Graubünden','Elsewhere in Switzerland','Abroad']}]}];
+  {id:'matters',q:'What matters most to you for the Gotschnabahn\u2019s future? Pick your top three.',rank:3,shuffle:true,o:['Shorter queue at the bottom','No waiting at the mid station','A faster ride','Keeping a stop at the mid station','Keeping the ticket price down','How it looks in the landscape','Keeping the character of today\u2019s cable car']},
+  {id:'midstop_use',q:'How often do you get off at the mid station (Gotschnaboden), for example to sledge, walk or eat?',o:['Most visits','Sometimes','Rarely','Never']},
+  {id:'prefer',q:'Which would you prefer for the future?',o:['Today\u2019s cable cars, improved','Bigger cable cars on today\u2019s line','Two parallel cable cars','A gondola (small cabins every few seconds)','A 3S lift (big cabins on three cables)','No preference','Don\u2019t know']},
+  {id:'home',q:'Where do you live?',o:['Klosters or Davos','Holiday home in Klosters or Davos','Elsewhere in Graubünden','Elsewhere in Switzerland','Abroad']},
+  {id:'realism',q:'Did the queues in the game feel like the real thing?',o:['Shorter than real','About right','Longer than real','I\u2019ve not been on a busy Saturday']}]}];
 
 /* ---------- name check (the database repeats it) ---------- */
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','!':'i'};
@@ -77,18 +74,28 @@ async function submitSurvey(answers,ctx){await STORE.ready;const cid=clientId();
 let panel=null;
 function host(){return document.querySelector('.scrwrap')}
 function close(){if(panel){panel.remove();panel=null}const cv=document.getElementById('scr');cv&&cv.focus&&cv.focus()}
-function open(build){close();panel=document.createElement('div');panel.className='gpanel';panel.setAttribute('role','dialog');host().appendChild(panel);build(panel);const f=panel.querySelector('select,input,button');f&&f.focus()}
+function open(build){close();panel=document.createElement('div');panel.className='gpanel';panel.setAttribute('role','dialog');host().appendChild(panel);build(panel);
+ // survey pages start at the top with nothing opened (on a phone, focusing a drop-down opens its list); other panels focus their first field or button
+ if(panel.querySelector('select')){const h=panel.querySelector('h2');panel.scrollTop=0;if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}}
+ else{const f=panel.querySelector('input,button');f&&f.focus()}}
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,fn])=>e.addEventListener(ev,fn));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.flat().forEach(k=>e.append(k instanceof Node?k:document.createTextNode(String(k))));return e};
 const btn=(label,fn,cls='')=>el('button',{type:'button',class:'gbtn '+cls,on:{click:fn}},label);
 
 /* survey */
+// a ranking question: one drop-down per place (1st, 2nd, 3rd); a choice taken in one is greyed out in the others
+function rankQ(p,q,answers){if(q.shuffle&&!q._o){q._o=q.o.slice();for(let i=q._o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q._o[i],q._o[j]]=[q._o[j],q._o[i]]}}const O=q._o||q.o,PL=['1st','2nd','3rd','4th','5th','6th'],sels=[];
+ p.append(el('label',{for:'q_'+q.id+'_1'},q.q));
+ const sync=()=>{const taken=sels.map(s=>s.value);sels.forEach((s,i)=>[...s.options].forEach(o=>{o.disabled=!!o.value&&o.value!=='Prefer not to say'&&taken.some((t,j)=>j!==i&&t===o.value)}))};
+ for(let n=1;n<=q.rank;n++){const k=q.id+'_'+n,id='q_'+k,sel=el('select',{id,'aria-label':PL[n-1]+' choice'},el('option',{value:''},PL[n-1]+' choice\u2026'),...O.map(o=>el('option',{value:o},o)),el('option',{value:'Prefer not to say'},'Prefer not to say'));
+  if(answers[k])sel.value=answers[k];sel.addEventListener('change',()=>{answers[k]=sel.value;sync()});sels.push(sel);p.append(sel)}
+ sync()}
 function survey(ctx,change){const me=local.get('gr-survey-me',null);
  if(me&&me.answers&&!change){open(p=>p.append(el('h2',{},'THANK YOU!'),el('p',{},"You've already answered the survey on this device."),el('p',{class:'gsmall'},'You can change your answers: they replace the ones you sent before.'),
   el('div',{class:'grow'},btn('CHANGE MY ANSWERS',()=>survey(ctx,true),'gyes'),btn('CLOSE',close))));return}
  const answers=Object.assign({},change&&me?me.answers:{});let page=0;
  const draw=()=>open(p=>{const s=SURVEY[page];
   p.append(el('h2',{},'SURVEY '+(page+1)+'/'+SURVEY.length),el('h3',{},s.title),el('p',{class:'gsmall'},'Anonymous, about two minutes. Skip any question you like.'));
-  s.qs.forEach(q=>{const id='q_'+q.id,sel=el('select',{id},el('option',{value:''},'Choose\u2026'),...q.o.map(o=>el('option',{value:o},o)),el('option',{value:'Prefer not to say'},'Prefer not to say'));
+  s.qs.forEach(q=>{if(q.rank){rankQ(p,q,answers);return}const id='q_'+q.id,sel=el('select',{id},el('option',{value:''},'Choose\u2026'),...q.o.map(o=>el('option',{value:o},o)),el('option',{value:'Prefer not to say'},'Prefer not to say'));
    if(answers[q.id])sel.value=answers[q.id];sel.addEventListener('change',()=>{answers[q.id]=sel.value});
    p.append(el('label',{for:id},q.q),sel)});
   const row=el('div',{class:'grow'});
