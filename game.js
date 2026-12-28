@@ -167,7 +167,7 @@ for(let x=58;x<W;x++){const u=(x-58)/182,top=Math.round(126-u*38),bot=Math.round
 px(bk,'#a81f18',56,124,4,28);px(bk,'#2a2f3a',57,128,2,8);
 px(bk,'#1f2f8a',14,124,9,9);px(bk,'#1f2f8a',24,124,9,9);px(bk,P.wht,17,126,3,5);px(bk,P.wht,28,126,2,5);
 /* pictures made from Dan's photos (AI redraw in ElevenLabs, fitted to 240x224 and 32 colours); the drawn versions stay as a fallback */
-const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
+const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
 const SKS={};for(const k of['skiers_s','skiers_m']){const im=new Image();im.onload=()=>{SKS[k]=im};im.src='art/'+k+'.png'}
 function skier(sz,i,x,y){const im=SKS[sz?'skiers_m':'skiers_s'];if(!im)return false;const cw=sz?64:40,ch=sz?46:32;ctx.drawImage(im,i*cw,0,cw,ch,x,y,cw,ch);return true}
 function art(k){if(ART[k]){ctx.drawImage(ART[k],0,28);return true}return false}
@@ -255,7 +255,7 @@ const WHO=[
   opts:[{lab:'06:00',m:360,cost:-10},{lab:'06:45',m:405,cost:-5},{lab:'07:30',m:450,cost:0},{lab:'08:15',m:495,cost:0}],
   leave:(o,mode)=>mode==='train'?nextTrain(o.m+30+45)-45:nextBus(o.m+30+50)-50,arr:(o,mode)=>mode==='train'?nextTrain(o.m+30+45):nextBus(o.m+30+50)},
  {name:'RETIRED',party:1,mult:.5,bonus:'NEVER STAND STILL FOR MORE THAN 5 MINUTES',alarm:'WHEN WILL YOU SET OFF?',noAlarm:1,modes:[['WALK FROM HOME','walk'],['TAKE THE BUS','bus']],
-  opts:[{lab:'08:00',m:480,cost:0},{lab:'09:00',m:540,cost:0},{lab:'10:00',m:600,cost:0},{lab:'11:00',m:660,cost:0}],
+  opts:[{lab:'07:15',m:435,cost:0},{lab:'08:00',m:480,cost:0},{lab:'09:00',m:540,cost:0},{lab:'10:00',m:600,cost:0}],
   leave:(o,mode)=>mode==='walk'?o.m:nextBus(o.m+5)-5,arr:(o,mode)=>mode==='walk'?o.m+15:nextBus(o.m+5)}];
 const nextTrain=m=>{let x=448;while(x<m)x+=30;return x};   // trains from Landquart reach Klosters at :28 and :58
 WHO.forEach(w=>w.opts.forEach((o,i)=>o.i=i));
@@ -263,13 +263,15 @@ const FACTS=['BETWEEN 08:15 AND 09:45, 1,600 SKIERS AN HOUR ARRIVE FOR A LIFT TH
 const ROOMLINES=['STANDING STILL, ALL HOLDING SKIS AT SLIGHTLY DIFFERENT ANGLES.','THE WAITING ROOM IS FULL IN THE WAY ONLY SKI BOOTS CAN MAKE A ROOM FULL.','A CHILD ASKS WHETHER THIS IS THE RIDE.'];
 const QLINES=['THE QUEUE HAS THREE SPEEDS: SHUFFLE, STOP AND SIGH.','SOMEONE TURNS ROUND WITH SKIS ON THEIR SHOULDER. EVERYONE DUCKS, WITH THE REFLEXES OF LONG PRACTICE.','YOUR NEIGHBOUR\'S HELMET CAMERA IS FILMING THE QUEUE. IT IS GOING TO BE A LONG VIDEO.','A MAN IN A ONE-PIECE FROM 1987 TELLS NOBODY IN PARTICULAR THAT THERE USED TO BE NO QUEUE AT ALL.'];
 const KIDLINES=['"ARE WE THERE YET?" "WE HAVE NOT LEFT THE BOTTOM YET." "ARE WE THERE YET?"','THE 6-YEAR-OLD HAS FOUND A FASCINATING BIT OF SNOW AND WILL NOT BE MOVED.','THE 8-YEAR-OLD ASKS WHY THE LIFT IS CALLED A LIFT IF IT DOES NOT LIFT.'];
-let G={},scr={mode:'help'},title={ch:0,msg:''},hist=[];
+let G={},scr={mode:'title'},title={ch:0,msg:''},hist=[],helpSeen=false;
 const rnd=Math.random;
 function newGame(sameDay){const grp=window.GR_ONLINE&&GR_ONLINE.group,day=grp?GR_ONLINE.groupDay(grp):sameDay&&G.day!=null?G.day:(rnd()*20|0),who=title.ch;hist=[];
  G={day,who,pat:100,ticket:null,cls:'holder',optIx:null,mode:null,train:0,clock:null,T:null,now:null,ent:0,ghost:null,g2:null,stages:null,topPen:0,coffeeMin:0,spent:{queue:0,rooms:0,mid:0,ride:0},still:0,shuffle:0,events:0,switched:null,toilet:false,warned:false,gateB:null,badges:[],qline:rnd()*QLINES.length|0,phone:true,coffeeSaved:false,seenRooms:false,crowdT:null,lastCode:-1,buckle:false,party:WHO[who].party,mult:WHO[who].mult,school:false,tears:false,splitUp:false,drain:0,splits:0}}
 const W_=()=>WHO[G.who];
 const bonusText=()=>G.who===1&&G.school?'NO TEARS: STAY TOGETHER, NO MISHAPS':W_().bonus;
 const OPT=()=>W_().opts[G.optIx];
+const alarmAt=(w,o)=>w.leave(o,G.mode)-(G.who===1?45:30); // alarm 30 minutes before setting off, 45 for the family
+const alarmLab=(w,o)=>hm(alarmAt(w,o));
 function pat(d){if(!d)return;G.pat=Math.max(0,Math.min(100,Math.round(G.pat+d)));G.float={v:Math.round(d),t:40};if(d<0)beep(220,.06,.06)}
 const vis=()=>G.who===1&&G.school?3:[0,1,2,4,5,6][G.who];
 const coffeeGain=()=>G.who===5?40:20;   // the retired local: coffee with friends counts double
@@ -296,35 +298,35 @@ function alarmTip(){const m=G.mode,w=G.who;
  return m==='train'?'ALARM, TRAIN FROM ZURICH > AT THE LIFT. THE TRAIN TAKES ABOUT 2 HOURS. EARLY ALARMS COST PATIENCE.':'ALARM, SET OFF > AT THE LIFT. THE DRIVE TAKES ABOUT 1 HOUR 45. EARLY ALARMS COST PATIENCE.'}
 function alarmScreen(){const w=W_();
  show({scene:w.noAlarm?'fri':'alarm',hdr:w.alarm,text:alarmText(),tip:alarmTip(),
-  choices:w.opts.map(o=>{const a=w.arr(o,G.mode);const mw={walk:'WALK',bus:'BUS',car:'CAR',train:'TRAIN'}[G.mode];return {t:w.noAlarm?mw+' AT '+hm(w.leave(o,G.mode))+' > LIFT '+hm(a):o.lab+' '+mw+' '+hm(w.leave(o,G.mode))+' > '+hm(a),p:o.cost||(o.top?0:0),pnote:o.top?'AND -5 AT THE TOP':'',f:()=>{G.optIx=o.i;G.train=a;G.leave=w.leave?w.leave(o,G.mode):null;pat(o.cost);if(o.top)G.topPen+=o.top;[ch3Alex,ch3Family,ch3Powder,ch3Couple,ch3Teens,ch3Retired][G.who]()}}})})}
+  choices:w.opts.map(o=>{const a=w.arr(o,G.mode);const mw={walk:'WALK',bus:'BUS',car:'CAR',train:'TRAIN'}[G.mode];return {t:w.noAlarm?mw+' AT '+hm(w.leave(o,G.mode))+' > LIFT '+hm(a):alarmLab(w,o)+' '+mw+' '+hm(w.leave(o,G.mode))+' > '+hm(a),p:o.cost||(o.top?0:0),pnote:o.top?'AND -5 AT THE TOP':'',f:()=>{G.optIx=o.i;G.train=a;G.leave=w.leave?w.leave(o,G.mode):null;pat(o.cost);if(o.top)G.topPen+=o.top;[ch3Alex,ch3Family,ch3Powder,ch3Couple,ch3Teens,ch3Retired][G.who]()}}})})}
 /* Single skier (code names keep 'Alex'): day-tripper from Zurich */
 function ch2Alex(){G.clock='FRI 21:30';
  show({scene:'fri',hdr:'CH.2 FRIDAY EVENING',text:'YOU NEED A TICKET. THE WEBSITE SHOWS CHF 86 AND A PICTURE OF NOBODY QUEUEING.',tip:'WITH A TICKET YOU CAN USE EITHER ENTRANCE. WITHOUT ONE YOU QUEUE AT THE TICKET COUNTER.',choices:[
   {t:'BUY ONLINE NOW',f:()=>{G.ticket='online';G.cls='holder';travelScreen('ZURICH TO KLOSTERS. ROUGHLY TWO HOURS EITHER WAY.')}},
   {t:'BUY AT THE COUNTER',f:()=>{G.ticket='counter';G.cls='counter';travelScreen('ZURICH TO KLOSTERS. ROUGHLY TWO HOURS EITHER WAY.')}}]})}
-function ch3Alex(){G.clock='SAT '+OPT().lab;
+function ch3Alex(){G.clock='SAT '+alarmLab(W_(),OPT());
  const next=G.mode==='train'?trainAlex:carAlex;
  if(rnd()<.3){show({scene:'alarm',hdr:'CURVE BALL: SNOOZE',text:'THE ALARM GOES OFF. IT IS DARK. TEN MORE MINUTES?',choices:[
   {t:'GET UP',f:next},{t:'SNOOZE',m:30,p:10,f:()=>{pat(10);G.train+=30;show({scene:'alarm',hdr:'SNOOZE',text:'TEN MINUTES BECOMES TWENTY-FIVE. YOU WILL BE 30 MINUTES LATER.',next})}}]})}
  else next()}
 function trainAlex(){G.clock='SAT '+hm(G.leave);const delayed=rnd()<.25;
- show({scene:'train',hdr:'CH.3 THE JOURNEY',text:delayed?'SIGNAL FAILURE AT LANDQUART. OF COURSE. THE TRAIN IS 10 MINUTES LATE.':'THE TRAIN IS FULL OF PEOPLE CARRYING SKIS LIKE THEY ARE CARRYING A SOFA UP A STAIRCASE.',next:()=>{if(delayed){G.train+=10;pat(-5)}stationAlex()}})}
+ show({scene:'train',hdr:'CH.3 THE JOURNEY',text:delayed?'TRACK FAILURE AT LANDQUART. OF COURSE. THE TRAIN IS 10 MINUTES LATE.':'THE TRAIN IS FULL OF PEOPLE CARRYING SKIS. WATCH OUT FOR EDGES!',next:()=>{if(delayed){G.train+=10;pat(-5)}stationAlex()}})}
 function stationAlex(){G.clock='SAT '+hm(G.train);
- const go=()=>show({scene:'arrive',hdr:'KLOSTERS PLATZ',text:'YOU STEP OFF AT KLOSTERS PLATZ. THE LIFT IS THROUGH THE TUNNEL. THE CAFE SMELLS OF CROISSANTS.',choices:[
+ const go=()=>show({scene:'arrive',hdr:'KLOSTERS PLATZ',text:'YOU STEP OFF AT KLOSTERS PLATZ, DOWN THE STEPS AND THROUGH THE TUNNEL TO THE LIFT.',choices:[
   {t:'STRAIGHT TO THE LIFT',f:()=>{G.T=G.train;ch4()}},
   {t:'COFFEE FIRST',m:20,p:20,f:()=>{pat(20);G.T=G.train+20;G.coffeeMin+=20;ch4()}}]});
- if(rnd()<.25){show({scene:'arrive',hdr:'CURVE BALL: GLOVES',text:'YOU REACH INTO YOUR POCKET. ONE GLOVE. THE OTHER IS ON THE KITCHEN TABLE IN ZURICH.',choices:[
+ if(rnd()<.25){show({scene:'curveball',hdr:'CURVE BALL: GLOVES',text:'YOU REACH INTO YOUR POCKET. ONE GLOVE. THE OTHER IS ON THE KITCHEN TABLE IN ZURICH.',choices:[
   {t:'BUY A PAIR (CHF 49)',m:10,p:-5,f:()=>{pat(-5);G.train+=10;go()}},{t:'SKI WITH COLD HANDS',p:-15,pnote:'AND -5 AT THE TOP',f:()=>{pat(-15);G.topPen-=5;go()}}]})}
  else go()}
 function carAlex(){G.clock='SAT '+hm(G.leave);const jam=rnd()<.25;
- show({scene:'day',hdr:'CH.3 THE DRIVE',text:jam?'THE MOTORWAY IS A RIVER OF ROOF BOXES. A JAM AT LANDQUART COSTS YOU 15 MINUTES.':'THE MOTORWAY IS A RIVER OF ROOF BOXES, ALL GOING YOUR WAY.',next:()=>{if(jam){G.train+=15;pat(-5)}parking(G.train)}})}
+ show({scene:'jam',hdr:'CH.3 THE DRIVE',text:jam?'THE MOTORWAY IS FULL OF ROOFBOXES. A JAM AT LANDQUART COSTS YOU 15 MINUTES.':'THE MOTORWAY IS FULL OF ROOFBOXES, BUT IT KEEPS MOVING.',next:()=>{if(jam){G.train+=15;pat(-5)}parking(G.train)}})}
 /* Car parks by the lift: fine before 08:30, a hunt until 09:00, then full */
 function parking(a){G.parkT=a;if(G.who===3)return coupleParking(a);G.clock='SAT '+hm(a);
  if(a>=540)show({scene:'carpark',hdr:'PARKING',text:'EVERY CAR PARK NEAR THE LIFT IS FULL. A MAN IN A HIGH-VIS JACKET WAVES YOU ON, CHEERFULLY.',choices:[
   {t:'PARK FURTHER OUT',m:12,p:-5,f:()=>{pat(-5);G.T=a+12;ch4()}},{t:'PARK AND RIDE BUS',m:15,f:()=>{G.T=a+15;ch4()}},{t:'PLAN B: MADRISA',f:planB}]});
  else if(a>=510)show({scene:'carpark',hdr:'PARKING',text:'YOU CIRCLE THE CAR PARK. THEN THE OTHER ONE. THEN THE FIRST ONE AGAIN. 12 MINUTES LATER, A SPACE.',next:()=>{pat(-10);G.T=a+12;ch4()}});
  else show({scene:'carpark',hdr:'PARKING',text:'THE CAR PARK IS HALF EMPTY. YOU FEEL SMUG, WHICH IS ALLOWED.',next:()=>{G.T=a;ch4()}})}
-function busFull(then){if(rnd()<.25)show({scene:'bus',hdr:'CURVE BALL: FULL BUS',text:'THE BUS ARRIVES FULL OF SKIS WITH PEOPLE ATTACHED. YOU WAIT FOR THE NEXT ONE.',next:()=>{G.train=nextBus(G.train+1);pat(-5);then()}});else show({scene:'bus',hdr:'CH.3 THE BUS',text:'THE BUS SMELLS OF WAX AND WET GLOVES. EVERYONE STANDS ON EVERYONE ELSE\'S BOOTS. '+(G.who===1?'FIVE':'EIGHT')+' MINUTES TO THE LIFT.',next:()=>show({scene:'busarrive',hdr:'KLOSTERS PLATZ',text:'THE BUS STOPS UNDER THE STATION CANOPY. THE LIFT IS THROUGH THE UNDERPASS, PAST THE SPORTS SHOP.',next:then})})}
+function busFull(then){if(rnd()<.25)show({scene:'bus',hdr:'CURVE BALL: FULL BUS',text:'THE BUS ARRIVES FULL OF SKIERS. YOU NEED TO WAIT FOR THE NEXT ONE.',next:()=>{G.train=nextBus(G.train+1);pat(-5);then()}});else show({scene:'bus',hdr:'CH.3 THE BUS',text:'THE BUS SMELLS OF LAST NIGHT\u2019S FONDUE AND WET GLOVES. NO ONE SAYS ANYTHING. ALMOST THERE!',next:()=>show({scene:'busarrive',hdr:'KLOSTERS PLATZ',text:'THE BUS STOPS UNDER THE STATION CANOPY. THE LIFT IS THROUGH THE UNDERPASS, PAST THE SPORTS SHOP.',next:then})})}
 /* Family: hotel guests, two parents and two children */
 function ch2Family(){G.clock='FRI 20:00';G.ticket='hotel';G.cls='holder';
  show({scene:'hotel',hdr:'CH.2 FRIDAY EVENING',text:'THE HOTEL HAS SOLD YOU FOUR PASSES AND A LEAFLET ABOUT SKI SCHOOL. THE CLASS MEETS AT THE LIFT AT 09:00.',tip:'YOUR HOTEL PASSES WORK AT EITHER ENTRANCE.',choices:[
@@ -332,18 +334,18 @@ function ch2Family(){G.clock='FRI 20:00';G.ticket='hotel';G.cls='holder';
   {t:'ALL FOUR TOGETHER',f:()=>{G.school=false;travelScreen('FOUR OF YOU, ONE QUEUE.')}}]})}
 function ch3Family(){G.clock='SAT '+hm(G.leave);
  const arrive=()=>{G.T=G.train;if(G.school&&G.T<=540){G.T=540;show({scene:'day',hdr:'SKI SCHOOL',text:'YOU HAND THE CHILDREN TO THE INSTRUCTOR AT 09:00. THEY DO NOT LOOK BACK. YOU ARE A LITTLE HURT.',next:ch4})}else if(G.school){show({scene:'day',hdr:'SKI SCHOOL',text:'THE CLASS HAS ALREADY GONE UP. THE INSTRUCTOR TAKES THE CHILDREN TO THE SKI SCHOOL ENTRANCE.',next:ch4})}else ch4()};
- const meltdown=()=>{if(!G.school&&rnd()<(G.mode==='walk'?.35:.2))show({scene:'day',hdr:'CURVE BALL: MELTDOWN',text:'THE 6-YEAR-OLD SITS DOWN IN THE SNOW AND DECLINES TO CONTINUE.',choices:[
+ const meltdown=()=>{if(!G.school&&rnd()<(G.mode==='walk'?.35:.2))show({scene:'curveball',hdr:'CURVE BALL: MELTDOWN',text:'THE 6-YEAR-OLD SITS DOWN IN THE SNOW AND STARTS A PROTEST.',choices:[
    {t:'HOT CHOCOLATE',m:15,p:20,f:()=>{pat(20);G.train+=15;G.coffeeMin+=15;arrive()}},{t:'CARRY THEM',p:-15,f:()=>{pat(-15);G.tears=true;arrive()}}]});else arrive()};
  if(G.mode==='bus')return busFull(meltdown);
- show({scene:'day',hdr:'CH.3 THE WALK',text:'TEN MINUTES FROM THE HOTEL. EVERYONE CARRIES THEIR OWN SKIS, EXCEPT THE CHILDREN, WHOSE SKIS ARE CARRIED BY YOU.',next:()=>{
-  if(rnd()<.3)show({scene:'day',hdr:'CURVE BALL: MITTEN',text:'A MITTEN IS MISSING. IT IS ALWAYS ONE MITTEN.',choices:[
+ show({scene:'hotel',hdr:'CH.3 THE WALK',text:'TEN MINUTES FROM THE HOTEL. EVERYONE CARRIES THEIR OWN SKIS, EXCEPT THE CHILDREN, WHOSE SKIS ARE CARRIED BY YOU.',next:()=>{
+  if(rnd()<.3)show({scene:'curveball',hdr:'CURVE BALL: MITTEN',text:'A MITTEN IS MISSING. WHY IS IT ALWAYS ONE?!',choices:[
    {t:'GO BACK FOR IT',m:5,p:-5,f:()=>{pat(-5);G.train+=5;meltdown()}},{t:'SOCKS ON HANDS',p:-10,f:()=>{pat(-10);meltdown()}}]});else meltdown()}})}
 /* Powder hounds: three locals with season passes */
 function ch2Powder(){G.clock='FRI 22:00';G.ticket='season';G.cls='holder';
- travelScreen('SEASON PASSES, WAXED SKIS AND A GROUP CHAT CALLED FIRST TRACKS.','SEASON PASSES WORK AT EITHER ENTRANCE.')}
+ travelScreen('SEASON PASSES, SKIS WAXED AND A GROUP CHAT CALLED FIRST TRACKS.','SEASON PASSES WORK AT EITHER ENTRANCE.')}
 function ch3Powder(){G.clock='SAT '+hm(G.leave);
  if(G.mode==='bus')return busFull(()=>{G.T=G.train;ch4()});
- if(rnd()<.3)show({scene:'day',hdr:'CURVE BALL: WINDSCREEN',text:'THE WINDSCREEN IS FROZEN SOLID. THE SCRAPER IS IN THE OTHER CAR.',choices:[
+ if(rnd()<.3)show({scene:'curveball',hdr:'CURVE BALL: WINDSCREEN',text:'THE WINDSCREEN IS FROZEN SOLID. THE SCRAPER IS IN THE OTHER CAR.',choices:[
   {t:'SCRAPE WITH A PASS',p:-5,f:()=>{pat(-5);parking(G.train)}},{t:'WAIT FOR THE HEATER',m:5,f:()=>{G.train+=5;parking(G.train)}}]});
  else parking(G.train)}
 /* The couple: visitors from Zurich with online tickets */
@@ -356,7 +358,7 @@ function coupleParking(a){G.parkT=a;G.clock='SAT '+hm(a);const d=a<510?2:a<540?1
   {t:'DROP ONE OFF TO QUEUE',p:-5,pnote:'PARTNER BACK IN '+d+' MINS',f:()=>{pat(-5);G.T=a;G.partnerBack=a+d;ch4()}},
   {t:'PARK TOGETHER',m:d,p:a<510?0:-5,f:()=>{if(a>=510)pat(-5);G.T=a+d;ch4()}}].concat(a>=540?[{t:'PLAN B: MADRISA',f:planB}]:[])})}
 function evPartner(){const s=scr,rem=Math.max(1,G.partnerBack-G.now);
- show({scene:'queue',hdr:'WHERE ARE THEY?',text:'YOU ARE AT THE TURNSTILES. YOUR PARTNER IS STILL SOMEWHERE BETWEEN THE CAR PARK AND HERE.',choices:[
+ show({scene:'curveball',hdr:'WHERE ARE THEY?',text:'YOU ARE AT THE TURNSTILES. YOUR PARTNER IS STILL SOMEWHERE BETWEEN THE CAR PARK AND HERE.',choices:[
   {t:'STEP ASIDE AND WAIT',m:rem,p:-5,f:()=>{pat(-5);shiftFrom(G.now-1,rem);G.partnerDone=true;resume(s)()}},
   {t:'GO UP ALONE',p:-10,pnote:'AT THE TOP, NO LUNCH BONUS',f:()=>{G.topPen-=10;G.splitUp=true;G.partnerDone=true;resume(s)()}}]})}
 /* Teenage friends: four 16-year-olds from Landquart with youth season passes */
@@ -365,7 +367,7 @@ function ch2Teens(){G.clock='FRI 23:30';G.ticket='youth';G.cls='holder';
 function ch3Teens(){G.clock='SAT '+hm(G.leave);
  const ride=()=>{if(G.mode==='bus')return busFull(()=>{G.T=G.train;ch4()});
   show({scene:'train',hdr:'CH.3 THE TRAIN',text:'THE TRAIN FROM LANDQUART. FOUR PHONES, ONE CHARGER. NEGOTIATIONS ARE TENSE.',next:()=>{G.T=G.train;ch4()}})};
- if(rnd()<.45)show({scene:G.mode==='bus'?'bus':'train',hdr:'CURVE BALL: LATE FRIEND',text:'ONE OF YOU IS NOT AT THE STATION. THE LAST MESSAGE, SENT AT 01:47, SAYS "DEFO COMING".',choices:[
+ if(rnd()<.45)show({scene:G.mode==='bus'?'bus':'train',hdr:'CURVE BALL: LATE FRIEND',text:'YOUR FRIEND IS A NO SHOW. THE LAST MESSAGE, SENT AT 01:47, SAYS "DEFO COMING".',choices:[
   {t:'WAIT FOR THEM',m:G.mode==='train'?30:'?',p:-5,note:G.mode==='bus'?'THE NEXT BUS, PATIENCE -5':null,f:()=>{pat(-5);G.train=G.mode==='train'?G.train+30:nextBus(G.train+1);G.leave=G.mode==='train'?G.leave+30:G.leave;ride()}},
   {t:'GO WITHOUT THEM',pnote:'NO WHOLE-GANG BONUS',f:()=>{G.party=3;G.gangBroken=true;ride()}}]});
  else ride()}
@@ -375,15 +377,15 @@ function jumpCand(){const mine=outQ(G.stages);if(!mine)return null;let best=null
   if(o&&o[0]<=G.now&&o[1]>G.now+1&&o[1]<bo){bo=o[1];best={g,st}}}
  return best&&mine[1]-bo>=2?best:null}
 function evJump(j){const s=scr;
- show({scene:qHere(),hdr:'THE MERGE',text:'YOU\u2019RE IN THE QUEUE FOR THE TICKET OFFICE. DO YOU SKIP THE LINE AND JOIN THE OTHER ENTRANCE QUEUE?',choices:[
+ show({scene:qHere(),hdr:'THE SWITCH',text:'YOU\u2019RE IN THE QUEUE FOR THE TICKET OFFICE. DO YOU SKIP THE LINE AND JOIN THE OTHER QUEUE WHEN YOU\u2019RE NEAR THE FRONT?',choices:[
   {t:'STEP SIDEWAYS',note:'SAVES SOME MINUTES. 1 IN 10: SENT TO THE BACK',f:()=>{
    if(rnd()<.1){pat(-10);sad();show({scene:qHere(),hdr:'CAUGHT',text:'"EXCUSE ME. THE BACK IS THAT WAY." A HUNDRED PAIRS OF GOGGLES WATCH YOU WALK ALL THE WAY TO THE END OF THE TICKET QUEUE.',next:()=>{rematch(G.now,1);G.ev.switchAt=-1;resume(s)();G.seenRooms=false;G.cabinChecked=false}})}
-   else{G.ghost=j.g;G.g2=null;G.stages=j.st;G.lastCode=codeAt(G.now);G.ent=0;G.jumped=true;show({scene:qHere(),hdr:'MERGED',text:'ONE STEP TO THE SIDE, A MUMBLED SORRY, AND YOU ARE IN THE ENTRANCE QUEUE, A FEW METRES FROM THE DOORS.',next:resume(s)})}}},
+   else{G.ghost=j.g;G.g2=null;G.stages=j.st;G.lastCode=codeAt(G.now);G.ent=0;G.jumped=true;show({scene:'switchview',hdr:'THE SWITCH',text:'ONE STEP TO THE SIDE, A MUMBLED SORRY, AND YOU ARE IN THE ENTRANCE QUEUE, A FEW METRES FROM THE DOORS.',next:resume(s)})}}},
   {t:'STAY IN LINE',f:resume(s)}]})}
 function evTeenPush(){const s=scr;
  show({scene:qHere(),hdr:'A GAP',text:'THERE IS A GAP BESIDE A SKI-SCHOOL GROUP. SLIPPING IN WOULD SAVE A FEW MINUTES. PROBABLY.',choices:[
   {t:'SLIP IN',note:'SAVES A FEW MINUTES. 1 IN 3: SENT TO THE BACK',f:()=>{
-   if(rnd()<1/3){pat(-10);show({scene:qHere(),hdr:'CAUGHT',text:'AN INSTRUCTOR WITH A WHISTLE AND NO SENSE OF HUMOUR SENDS ALL FOUR OF YOU TO THE BACK.',next:()=>{rematch(G.now,G.ent);G.ev.switchAt=-1;resume(s)();G.seenRooms=false;G.cabinChecked=false}})}
+   if(rnd()<1/3){pat(-10);show({scene:qHere(),hdr:'CAUGHT',text:'A LIFT OPERATOR CATCHES THE FOUR OF YOU SKI-POLE FENCING IN THE QUEUE AND SENDS YOU ALL TO THE BACK.',next:()=>{rematch(G.now,G.ent);G.ev.switchAt=-1;resume(s)();G.seenRooms=false;G.cabinChecked=false}})}
    else{const g=E.match(G.day,Math.max(450,G.base-6),G.cls,G.ent,rnd);if(g){G.ghost=g;G.stages=E.journey(g).stages;G.lastCode=codeAt(G.now)}show({scene:qHere(),hdr:'SLIPPED IN',text:'NOBODY NOTICES. OR EVERYBODY NOTICES AND IS TOO POLITE TO SAY. EITHER WAY, YOU ARE IN.',next:resume(s)})}}},
   {t:'STAY PUT',f:resume(s)}]})}
 /* Retired local: season pass, seen it all */
@@ -391,28 +393,31 @@ function ch2Retired(){G.clock='FRI 21:00';G.ticket='season';G.cls='holder';
  show({scene:'fri',hdr:'CH.2 FRIDAY EVENING',text:'A SEASON PASS, A FLASK OF TEA AND FORTY WINTERS OF QUEUE EXPERIENCE.',tip:'YOUR SEASON PASS WORKS AT EITHER ENTRANCE. COFFEE WITH FRIENDS COUNTS DOUBLE.',next:()=>travelScreen('A SHORT WALK, OR A SHORTER BUS RIDE.')})}
 function ch3Retired(){G.clock='SAT '+hm(G.leave);
  const go=()=>{if(G.mode==='bus')return busFull(()=>{G.T=G.train;ch4()});G.T=G.train;ch4()};
- if(rnd()<.4)show({scene:'day',hdr:'CURVE BALL: OLD FRIENDS',text:'OLD FRIENDS WAVE FROM THE CAFE WINDOW. THEY HAVE SAVED YOU A SEAT AND A CROISSANT.',choices:[
+ if(rnd()<.4)show({scene:'oldfriends',hdr:'CURVE BALL: OLD FRIENDS',text:'OLD FRIENDS WAVE FROM THE CAFE WINDOW. THEY HAVE SAVED YOU A SEAT AND A CROISSANT.',choices:[
   {t:'JOIN THEM',m:20,p:40,f:()=>{pat(40);G.train+=20;G.coffeeMin+=20;G.leave+=20;go()}},{t:'WAVE AND WALK ON',f:go}]});
  else go()}
-function ch4(){if(!G.underDone&&(G.mode==='train'||G.mode==='bus')){G.underDone=true;return show({scene:'underpass',hdr:'THE UNDERPASS',text:'DOWN THE RAMP, UNDER THE TRACKS AND OUT PAST THE SPORTS SHOP. TURN RIGHT, LOOK UP, AND THERE IT IS.',next:ch4})}
- if(G.T<450){const early=G.T;G.T=450;return show({scene:'tunnel',hdr:'EARLY!',text:'IT IS '+hm(early)+'. THE GATES OPEN AT 07:30 AT THE EARLIEST, ONCE ENOUGH PEOPLE ARE WAITING. YOU STAMP YOUR FEET AND HOPE THEY OPEN EARLY.',next:ch4})}
+function ch4(){if(!G.underDone&&(G.mode==='train'||G.mode==='bus')){G.underDone=true;return show({scene:'underpass',hdr:'THE UNDERPASS',text:'DOWN THE RAMP, UNDER THE TRACKS AND TURN RIGHT, LOOK UP, AND THERE IT IS.',next:ch4})}
+ if(G.T<450){const early=G.T;G.T=450;return show({scene:'tunnel',hdr:'EARLY!',text:'IT IS '+hm(early)+'. THE GATES OPEN AT 07:30 AT THE EARLIEST IF YOU\u2019RE LUCKY AND ENOUGH PEOPLE ARE WAITING.',next:ch4})}
  G.now=G.T;G.base=G.base??G.T;G.clock=null;G.crowdT=G.now;
- if(G.who===0&&G.ticket==='online'&&G.phone&&!G.phoneDone&&rnd()<.2){G.phoneDone=true;return show({scene:'underpass',hdr:'CURVE BALL: PHONE',text:'YOUR PHONE IS DEAD. YOUR TICKET IS ON IT.',choices:[
-  {t:'BUY ANOTHER AT THE COUNTER',note:'TIME AND PATIENCE DEPEND ON THE COUNTER QUEUE',f:()=>{G.phone=false;G.cls='counter';G.ticket='counter';ch4()}},{t:'CHARGE IT IN THE CAFE',m:20,p:20,f:()=>{pat(20);G.T+=20;G.base=G.T;G.coffeeMin+=20;ch4()}}]})}
- if(!G.toiletDone&&rnd()<(G.party>2?.35:.25)){G.toiletDone=true;return show({scene:'underpass',hdr:'CURVE BALL: TOILET',text:kids()?'THE 8-YEAR-OLD NEEDS THE TOILET. NOW. OR, POSSIBLY, LATER.':G.party>1?'JUST BEFORE THE QUEUE, ONE OF YOU NEEDS THE TOILET.':'JUST BEFORE THE QUEUE YOU REALISE YOU NEED THE TOILET.',choices:[
+ if(G.who===0&&G.ticket==='online'&&G.phone&&!G.phoneDone&&rnd()<.2){G.phoneDone=true;return show({scene:'curveball',hdr:'CURVE BALL: PHONE',text:'YOUR PHONE IS DEAD. YOUR TICKET IS ON IT.',choices:[
+  {t:'BUY ANOTHER TICKET AT THE COUNTER',note:'TIME AND PATIENCE DEPEND ON THE COUNTER QUEUE',f:()=>{G.phone=false;G.cls='counter';G.ticket='counter';ch4()}},{t:'CHARGE IT IN THE CAFE',m:20,p:20,f:()=>{pat(20);G.T+=20;G.base=G.T;G.coffeeMin+=20;ch4()}}]})}
+ if(!G.toiletDone&&rnd()<(G.party>2?.35:.25)){G.toiletDone=true;return show({scene:'curveball',hdr:'CURVE BALL: TOILET',text:kids()?'THE 8-YEAR-OLD NEEDS THE TOILET. NOW. OR, POSSIBLY, LATER.':G.party>1?'JUST BEFORE THE QUEUE, ONE OF YOU NEEDS THE TOILET.':'JUST BEFORE THE QUEUE YOU REALISE YOU NEED THE TOILET.',choices:[
   {t:'GO NOW',m:8,p:-5,f:()=>{pat(-5);G.T+=8;G.now=G.T;G.crowdT=G.now;ch4()}},{t:'HOLD ON AND HOPE',note:'IF IT CANNOT WAIT: YOU LOSE YOUR PLACE, PATIENCE -20',f:()=>{G.toilet=true;ch4()}}]})}
  const hasT=G.cls==='holder';
- show({scene:'tunnel',hdr:'CH.4 THE FIRST SIGHT',text:(n0=>n0<40?'A SHORT, CIVILISED LINE. YOU MAY HAVE TIMED THIS PERFECTLY.':n0<150?'A PROPER QUEUE, BUT IT IS MOVING. MOSTLY.':'IT IS THE KIND OF QUEUE THAT HAS ITS OWN WEATHER.')(E.crowd(G.day,G.now)[0]),tip:hasT?'YOU HAVE A TICKET: EITHER ENTRANCE WORKS. THE MAIN ENTRANCE IS USUALLY QUICKER.':'NO TICKET YET, SO IT HAS TO BE THE TICKET COUNTER QUEUE.',choices:[
-  {t:'MAIN ENTRANCE',note:'TIME AND PATIENCE DEPEND ON THE QUEUE',off:!hasT,why:'THE MAIN ENTRANCE IS FOR TICKET HOLDERS. THE ATTENDANT POINTS AT THE TICKET COUNTER WITH THE PATIENCE OF A SAINT.',f:()=>{G.ent=0;startRun()}},
-  {t:'TICKET COUNTER',note:'TIME AND PATIENCE DEPEND ON THE QUEUE',f:()=>{G.ent=1;startRun()}},
+ const n0q=E.crowd(G.day,G.now)[0],bigQ=n0q>=150; // small queue: no Plan B, no time notes
+ show({scene:'tunnel',hdr:'CH.4 THE FIRST SIGHT',text:(n0=>n0<40?'A SHORT, CIVILISED LINE. YOU MAY HAVE TIMED THIS PERFECTLY.':n0<150?'A SMALL QUEUE, BUT IT IS MOVING. MOSTLY.':'IT IS THE KIND OF QUEUE THAT HAS ITS OWN WEATHER.')(E.crowd(G.day,G.now)[0]),tip:hasT?'YOU HAVE A TICKET: EITHER ENTRANCE WORKS. THE MAIN ENTRANCE IS USUALLY QUICKER.':'NO TICKET YET, SO IT HAS TO BE THE TICKET COUNTER QUEUE.',choices:[
+  {t:'MAIN ENTRANCE',note:bigQ?'TIME AND PATIENCE DEPEND ON THE QUEUE':'',off:!hasT,why:'THE MAIN ENTRANCE IS FOR TICKET HOLDERS. THE ATTENDANT POINTS AT THE TICKET COUNTER WITH THE PATIENCE OF A SAINT.',f:()=>{G.ent=0;startRun()}},
+  {t:'TICKET COUNTER',note:bigQ?'TIME AND PATIENCE DEPEND ON THE QUEUE':'',f:()=>{G.ent=1;startRun()}},
   {t:drink()+' FIRST',m:30,p:coffeeGain(),f:()=>{pat(coffeeGain());G.T+=30;G.coffeeMin+=30;G.base=G.T;G.now=G.T;G.crowdT=G.now;ch4()}},
-  {t:'PLAN B: MADRISA',f:planB}]})}
+  ].concat(bigQ?[{t:'PLAN B: MADRISA',f:planB}]:[])})}
 function planB(){G.badges.push('PLAN B');G.clock=null;
- show({scene:'day',hdr:'PLAN B',text:'YOU HEAD FOR MADRISA. SO, IT TURNS OUT, HAS HALF OF KLOSTERS. STILL, THE SNOW IS LOVELY. NO SCORE TODAY.',choices:[{t:'PLAY AGAIN',f:()=>{title.same=false;ch1()}},{t:'BACK TO THE TITLE',f:()=>{scr={mode:'title'}}}]})}
+ show({scene:'day',hdr:'PLAN B',text:'YOU GIVE UP AND HEAD FOR MADRISA. NO SCORE TODAY.',choices:[{t:'PLAY AGAIN',f:()=>{title.same=false;ch1()}},{t:'BACK TO THE TITLE',f:()=>{scr={mode:'title'}}}]})}
 
 /* ---------- the run (model playback) ---------- */
 function rematch(T,ent){const g=E.match(G.day,Math.max(450,Math.min(T,699)),G.cls,ent,rnd);if(!g)return false;G.ghost=g;G.g2=null;G.stages=E.journey(g).stages;G.now=g.arr;G.lastCode=-1;return true}
-function startRun(){G.T=G.base;hist=[];rematch(G.now,G.ent);
+function startRun(){G.T=G.base;hist=[];
+ // very late arrivals (several coffees) can find no recorded skier of their kind: use the nearest earlier one, then the other entrance
+ if(!rematch(G.now,G.ent)){let ok=false;for(const e of [G.ent,1-G.ent]){for(let d=0;d<=240&&!ok;d+=5)ok=rematch(G.now-d,e);if(ok){G.ent=e;break}}}
  const q=G.stages.filter(s=>s.code<=3);const qs=q.length?q[0].start:G.now,qe=q.length?q[q.length-1].end:G.now;
  G.ev={switchAt:G.cls==='holder'?qs+3:-1,pushAt:(G.ent===0&&G.now>=495&&G.now<585&&rnd()<.12)?qs+Math.max(1,(qe-qs)*rnd()|0):-1,buckle:rnd()<.15,toiletNext:G.now+10};
  G.ev.pushTeen=G.who===4?qs+4:-1;
@@ -423,6 +428,7 @@ function runMode(line){scr={mode:'run',speed:1,acc:0,line,lineT:0}}
 function codeAt(m){const s=G.stages;for(let i=s.length-1;i>=0;i--)if(m>=s[i].start)return s[i].code;return s[0].code}
 function stageOf(m){return G.stages.find(s=>m>=s.start&&m<s.end)||G.stages[G.stages.length-1]}
 const qHere=()=>sceneFor(codeAt(G.now));
+const qBig=()=>{const c=codeAt(G.now);return c<=1?'queuebig':sceneFor(c)}; // the queue from behind, never the near-the-front view
 // a picture size, once chosen, is kept for the rest of that queue stage (no flicking when the count sits on a boundary)
 function held(k,v){if(!G.stages||G.now==null)return v;const st=G.stages.filter(x=>x.start<=G.now).pop()||G.stages[0],key=k+'|'+st.code+'|'+st.start;G.hold=G.hold||{};if(!(key in G.hold))G.hold[key]=v;return G.hold[key]}
 // people in the player's own lower cabin: the most waiting in the lower rooms while they were there, at most one cabin (110)
@@ -432,7 +438,7 @@ const STAGE_NAME={0:'QUEUE: MAIN ENTRANCE',1:'QUEUE: TICKET COUNTER',2:'THE TURN
 function shiftFrom(m,d){G.stages.forEach(s=>{if(s.start>m){s.start+=d;s.end+=d}else if(s.end>m)s.end+=d});if(G.gateB&&G.gateB.at>m)G.gateB.at+=d}
 function splitCheck(where,load){if(G.party<2||G.splitUp)return false;return rnd()<(G.party-1)/load*(G.splitBoost||1)}
 function evSplit(where,d,back){const s=back||scr;G.splits++;
- show({scene:where==='B'?'midbusy':where==='cabin'?'boarding':sceneFor(codeAt(G.now)),hdr:'ROOM\'S FULL!',text:(where==='B'?'THE GATE SHUTS':'THE ATTENDANT STOPS THE LINE')+' RIGHT IN THE MIDDLE OF YOUR GROUP. THE OTHERS WAVE AT YOU, HELPLESSLY.',choices:[
+ show({scene:where==='B'?'midbusy':'rooms',hdr:'ROOM\'S FULL!',text:(where==='B'?'THE GATE SHUTS':'THE DOOR CLOSES')+' IN THE MIDDLE OF YOUR GROUP. THE OTHERS WAVE AT YOU, HELPLESSLY.',choices:[
   {t:'SPLIT UP, MEET AT TOP',p:-10,pnote:'AT THE TOP, NO BONUS',f:()=>{G.topPen-=10;G.splitUp=true;G.tears=true;resume(s)()}},
   {t:'WAIT FOR THE NEXT ONE',m:d,p:-5,f:()=>{pat(-5);shiftFrom(where==='B'?G.now:G.now-1,d);show({scene:sceneFor(codeAt(G.now)),hdr:'WAIT',text:'"GET ON THE LIFT, PLEASE!" YOU DO NOT. YOU WAIT FOR THE NEXT ONE, TOGETHER.',next:resume(s)})}}]})}
 function runMinute(){
@@ -443,7 +449,7 @@ function runMinute(){
  if(c===5&&G.lastCode===4&&!G.cabinChecked){G.cabinChecked=true;const st=G.stages.find(x=>x.code===4);if(st&&E.cabinsMissed(G.day,st)>0&&splitCheck('cabin',110)){G.lastCode=c;return evSplit('cabin',6)}}
  if(c!==G.lastCode&&(c===5||c===9))setLine(c===5?'THE CABIN LURCHES UPWARDS. EVERYONE PRETENDS NOT TO HOLD ON.':'THE UPPER CABIN. NEARLY THERE. NOBODY MAKES EYE CONTACT.');
  G.lastCode=c;
- if(G.gateB&&G.gateB.at===G.now&&!G.gateB.done){G.gateB.done=true;pat(-10);sad();G.badges.push('GATE VICTIM');return pause({hdr:'THE GATE',text:'THE MID-STATION GATE CLOSES IN FRONT OF YOU. THE PEOPLE BEHIND IT LOOK SYMPATHETIC, IN THE WAY OF PEOPLE WHO ARE ALREADY THROUGH.'})}
+ if(G.gateB&&G.gateB.at===G.now&&!G.gateB.done){G.gateB.done=true;pat(-10);sad();G.badges.push('GATE VICTIM');return pause({scene:'gate',hdr:'THE GATE',text:'THE MID-STATION GATE CLOSES IN FRONT OF YOU. THE PEOPLE BEHIND IT LOOK SYMPATHETIC, IN THE WAY OF PEOPLE WHO ARE ALREADY THROUGH.'})}
  if(G.partnerBack&&!G.partnerDone){if(c>=2&&c<=4&&G.now<G.partnerBack)return evPartner();if(G.now>=G.partnerBack){G.partnerDone=true;setLine('YOUR PARTNER SQUEEZES BACK IN BESIDE YOU. NOBODY COMPLAINS OUT LOUD.');ding()}}
  const base=c<=3?1:(c===5||c===9)?0:2;if(base===2){G.stillRun=(G.stillRun||0)+1;G.maxStill=Math.max(G.maxStill||0,G.stillRun)}else G.stillRun=0;G.drain+=base*G.mult;const d=Math.floor(G.drain);G.drain-=d;pat(-d);if(base===2)G.still++;else if(base===1)G.shuffle++;
  const k=c<=3?'queue':c===4?'rooms':(c===5||c===9)?'ride':'mid';G.spent[k]++;
@@ -461,13 +467,13 @@ function runMinute(){
 function setLine(l){if(scr.mode==='run'){scr.line=l;scr.lineT=0}}
 function pause(o){const back=scr.mode==='run'?scr:null;show(Object.assign({scene:sceneFor(codeAt(G.now))},o,{next:o.next||(()=>{scr=back||scr;scr.mode='run'})}))}
 function resume(s){return()=>{scr=s;scr.mode='run'}}
-function evSwitch(){const s=scr;const other=G.ent?'MAIN ENTRANCE':'TICKET COUNTER';show({scene:qHere(),hdr:'THE OTHER QUEUE',text:'THE '+other+' QUEUE IS MOVING FASTER. IT ALWAYS IS. SWITCH?',choices:[
+function evSwitch(){const s=scr;const other=G.ent?'MAIN ENTRANCE':'TICKET COUNTER';show({scene:qBig(),hdr:'THE OTHER QUEUE',text:'THE '+other+' QUEUE IS MOVING FASTER.'+(G.ent?' IT ALWAYS IS.':'')+' SWITCH?',choices:[
  {t:'SWITCH, TO THE BACK',p:-5,pnote:'TIME: DEPENDS ON THE QUEUE',f:()=>{pat(-5);const old=G.ghost.top;const ent2=1-G.ent;if(rematch(G.now,ent2)){G.ent=ent2;G.switched={old,new:G.ghost.top}}resume(s)()}},
  {t:'STAY WHERE YOU ARE',f:resume(s)}]})}
-function evPush(){const s=scr;show({scene:qHere(),hdr:'SOMEONE PUSHES IN',text:'A MAN SLIDES IN AHEAD OF YOU WITH THE CONFIDENCE OF SOMEONE WHO HAS DONE THIS BEFORE.',choices:[
- {t:'SPEAK UP',p:-5,f:()=>{pat(-5);show({scene:qHere(),hdr:'SPEAK UP',text:rnd()<.5?'HE STEPS BACK, MUTTERING ABOUT A FRIEND. THERE IS NO FRIEND.':'HE PRETENDS NOT TO SPEAK ANY LANGUAGE YOU KNOW. HE STAYS.',next:resume(s)})}},
+function evPush(){const s=scr;show({scene:qBig(),hdr:'SOMEONE PUSHES IN',text:'A MAN SLIDES IN AHEAD OF YOU WITH THE CONFIDENCE OF SOMEONE WHO HAS DONE THIS BEFORE.',choices:[
+ {t:'SPEAK UP',p:-5,f:()=>{pat(-5);show({scene:qBig(),hdr:'SPEAK UP',text:rnd()<.5?'HE STEPS BACK, MUTTERING ABOUT A FRIEND. THERE IS NO FRIEND.':'HE PRETENDS NOT TO SPEAK ANY LANGUAGE YOU KNOW. HE STAYS.',next:resume(s)})}},
  {t:'LET IT GO',p:-2,f:()=>{pat(-2);resume(s)()}}]})}
-function evBuckle(){const s=scr;show({scene:'rooms',hdr:'CURVE BALL: BUCKLE',text:'A BOOT BUCKLE SNAPS. A STRANGER OFFERS GAFFER TAPE, AS IF THEY CARRY IT FOR THIS EXACT MOMENT.',choices:[
+function evBuckle(){const s=scr;show({scene:'curveball',hdr:'CURVE BALL: BUCKLE',text:'A BOOT BUCKLE SNAPS. A STRANGER OFFERS GAFFER TAPE, AS IF THEY CARRY IT FOR THIS EXACT MOMENT.',choices:[
  {t:'TAPE IT',p:-5,f:()=>{pat(-5);resume(s)()}},{t:'IGNORE IT',p:-10,pnote:'AT THE TOP',f:()=>{G.topPen-=10;resume(s)()}}]})}
 function evToilet(){G.toilet=false;pat(-20);sad();if(G.who===1)G.tears=true;show({scene:sceneFor(codeAt(G.now)),hdr:'IT CANNOT WAIT',text:'IT CANNOT WAIT. '+(G.party>1?'YOU ALL LEAVE':'YOU LEAVE')+' THE QUEUE, FIND THE TOILET, AND REJOIN AT THE BACK. EVERYONE WHO WAS BEHIND YOU IS NOW IN FRONT.',next:()=>{G.midDone=false;G.seenRooms=false;G.cabinChecked=false;G.gateB=null;rematch(G.now+8,G.ent);G.ev.switchAt=-1;G.ev.pushAt=-1;runMode('BACK AT THE BACK. THE PEOPLE YOU WERE STANDING WITH WAVE FROM THE GATE.')}})}
 function warn(){const s=scr,c=codeAt(G.now),mid=c>=6;sad();
@@ -476,27 +482,28 @@ function warn(){const s=scr,c=codeAt(G.now),mid=c>=6;sad();
   {t:'STAY AND HOPE',f:resume(s)},
   {t:drink()+', THEN REJOIN',m:20,p:G.who===5?60:30,pnote:'BACK OF THE QUEUE',f:()=>{pat(G.who===5?60:30);G.coffeeMin+=20;G.coffeeSaved=true;G.midDone=false;G.seenRooms=false;G.cabinChecked=false;G.gateB=null;rematch(G.now+20,G.ent);G.ev.switchAt=-1;G.ev.pushAt=-1;runMode('A CUP LATER, YOU REJOIN THE QUEUE. IT HAS NOT MISSED YOU.')}}]})}
 function ch6(){const s=scr,free=G.who===2;
- show({scene:'mid',hdr:'CH.6 THE MID STATION',text:cabinLoad()<60&&crowdN(3)+crowdN(4)<60?'ONLY A HANDFUL OF YOU GET OFF HERE. THE UPPER CABIN IS WAITING.':'THE LOWER CABIN EMPTIES INTO THE MID STATION. THE NEXT UPPER CABIN HAS ROOM FOR MOST OF YOU. MOST.',tip:free?'LOCALS KNOW THE TRICKS: SPRINTING COSTS YOU NOTHING.':null,choices:[
+ show({scene:'mid',hdr:'CH.6 THE MID STATION',text:'THE LIFT ARRIVES AT THE MID STATION AND THE DOORS OPEN. THE NEXT LIFT HAS ROOM FOR MOST OF YOU. MOST.',tip:free?'LOCALS KNOW THE TRICKS: SPRINTING COSTS YOU NOTHING.':null,choices:[
   {t:'SPRINT FOR THE GATE',p:free?0:-5,f:()=>{if(!free)pat(-5);scr={mode:'mash',taps:0,t0:t,back:s}}},
   {t:'WALK CALMLY',f:()=>{afterMid(false,s)}}]})}
 function afterMid(sprint,s){
  let g2=sprint?E.midSwap(G.day,G.ghost,true,rnd):G.ghost,filler=false;
  const gateAt=g=>{const st=E.journey(G.ghost,g).stages.filter(x=>x.code===6||x.code===7),dep=E.days[G.day].depB;for(const x of st){const m=dep.find(m=>m>x.start&&m<x.end);if(m!=null)return m}return null};
- if(G.who===0&&gateAt(g2)!=null&&rnd()<.25){const g3=E.midSwap(G.day,G.ghost,true,()=>0,1);if(g3!==G.ghost&&gateAt(g3)==null){g2=g3;filler=true}}
+ // LAST GAP removed (storyboard review, Dec 2026)
  G.g2=g2;G.stages=E.journey(G.ghost,g2).stages;
  const at=gateAt(g2);G.gateB=at!=null?{at}:null;G.midPeak=G.ghost.mid>=510&&G.ghost.mid<600;if(!G.gateB&&G.midPeak)G.badges.push('GATE SURVIVOR');if(filler)G.badges.push('LAST GAP');
  const won=sprint&&g2!==G.ghost&&!filler,pool=E.days[G.day].byMid.get(G.ghost.mid)||[],splitLoad=new Set(pool.map(x=>x.boardB)).size>1;
  const after=()=>{if(splitLoad&&splitCheck('B',105))evSplit('B',4,s);else resume(s)()};
  show({scene:'mid',hdr:filler?'LAST GAP':sprint?'SPRINT':'WALK',text:filler?'THE GATE IS ABOUT TO CLOSE WHEN THE ATTENDANT SPOTS A GAP FOR ONE AND WAVES YOU IN. SINGLES HAVE THEIR USES.':sprint?(won?'YOU OVERTAKE HALF THE CABIN IN SKI BOOTS. IT IS NOT ELEGANT. IT WORKS.':(G.gateB?'YOU RUN. SO DOES EVERYONE ELSE.':'YOU RUN. YOU NEED NOT HAVE: THERE WAS ROOM ANYWAY.')):'YOU WALK. DIGNITY INTACT.',next:after})}
 function endText(){const tr=G.mode==='train',w=G.who;
- const lead=G.sc.happy>=60?'YOU HAVE HAD A GREAT DAY. ALL THAT IS LEFT IS TO ':'IT WAS A LONG MORNING, BUT YOU GOT YOUR RUNS IN. ALL THAT IS LEFT IS TO ';
+ const lead=G.sc.happy>=60?'YOU HAVE HAD A GREAT DAY. ALL THAT IS LEFT IS TO ':'IT WAS A LONG DAY, BUT YOU GOT YOUR RUNS IN. ALL THAT IS LEFT IS TO ';
  const end=[tr?'CATCH THE TRAIN BACK TO ZURICH AND TRY YOUR BEST TO STAY AWAKE!':'FIND THE CAR AND JOIN THE QUEUE OUT OF KLOSTERS.',
   G.school?'COLLECT THE CHILDREN FROM SKI SCHOOL AND HEAR ABOUT THEIR ADVENTURES.':'CARRY FOUR PAIRS OF SKIS BACK TO THE HOTEL. HOT CHOCOLATE ALL ROUND.',
   'HEAD TO THE APRES-SKI BAR AND RE-LIVE YOUR DAY.',
   'HEAD BACK TO THE HOTEL, SAUNA, THEN DINNER FOR TWO.',
   (tr?'WAIT FOR THE TRAIN':'WAIT FOR THE BUS')+' TO LANDQUART. FOUR PHONES AT 1 PERCENT.',
   'HAVE TEA AND CAKE WITH OLD FRIENDS, THEN A SLOW WALK HOME.'][w];
- return lead+end}
+ const lunch=w===3&&G.bonus?'LUNCH TOGETHER IN THE SUN WAS THE HIGHLIGHT. ':'';
+ return lead.replace(' ALL THAT',' '+lunch+'ALL THAT').replace('  ',' ')+end}
 function finish(){G.top=G.now;pat(G.topPen);if(G.pat<1)G.pat=1;
  const climb=G.top-G.base;G.climb=climb;
  G.sc={climb:Math.max(0,Math.min(100,100-2*Math.max(0,climb-12))),pat:G.pat,ski:Math.max(0,Math.min(100,Math.round(100*(960-G.top)/495)))};
@@ -518,7 +525,7 @@ function finish(){G.top=G.now;pat(G.topPen);if(G.pat<1)G.pat=1;
  G.fact=FACTS[rnd()*FACTS.length|0];
  const evening=()=>show({scene:'evening',hdr:'CONGRATULATIONS!',text:'YOU\u2019VE COMPLETED THE GAME. '+endText(),next:()=>{jingle();scr={mode:'res',page:0,sel:0,t0:t,born:t}}});
  const quiet=cabinLoad()<60;
- const lunch=()=>G.who===3&&G.bonus?show({scene:'lunch',hdr:'12:30 LUNCH FOR TWO',text:'A TABLE IN THE SUN, A BEER AND A GLASS OF SOMETHING SPARKLING. THE QUEUE IS ALREADY A FUNNY STORY.',next:evening}):evening();
+ const lunch=evening; // couple's lunch now told in the evening text
  show({scene:'topin',hdr:hm(G.top)+' GOTSCHNAGRAT',text:'THE CABIN DOORS SLIDE OPEN. EVERYONE STOMPS ACROSS THE GREEN FLOOR TOWARDS THE LIGHT.',next:()=>show({scene:'top',hdr:'YOU MADE IT',text:(quiet?'FRESH SNOW AND HARDLY A SOUL. ':'HALF OF KLOSTERS IS CLICKING INTO THEIR SKIS. ')+'HAVE A GREAT DAY SKIING!',next:lunch})})}
 function gameOver(){sad();const made=E.days[G.day].sk.filter(s=>s.top>=G.base&&s.top<=G.now).length;
  scr={mode:'over',made,stage:STAGE_NAME[codeAt(G.now)]||'THE QUEUE',lasted:G.now-G.base,sel:0,born:t}}
@@ -557,7 +564,7 @@ function drawScene(name){
  case'hotel':if(!art('hotel'))ctx.drawImage(bgF,0,0);break;
  case'carpark':{const p=G.parkT||0;if(art(p>=540?'carpark3':p>=510?'carpark2':'carpark1'))break;if(!art('carpark'))ctx.drawImage(bgD,0,0);break}
  case'entrance':if(!art('entrance'))drawTunnel(true);break;
- case'carside':case'tunnel':case'queue':{const qv=k=>{const tm=G.now||G.T,n=G.day!=null&&tm?E.crowd(G.day,tm)[k==='ticketqueue'?1:0]:200,v=held(k,n<40?'_s':n<150?'_m':'');return art(k+v)||art(k)};if(name==='carside'&&(qv('carside')||qv('ticketqueue')))break;if(name==='queue'&&G.ent===1&&qv('ticketqueue'))break;if(name==='queue'&&G.ent===0&&qProg()>=.7&&qv('nearly'))break;if(!qv('firstsight'))drawTunnel(name==='queue');break}
+ case'carside':case'tunnel':case'queue':case'queuebig':{const qv=k=>{const tm=G.now||G.T,n=G.day!=null&&tm?E.crowd(G.day,tm)[k==='ticketqueue'?1:0]:200,v=held(k,n<40?'_s':n<150?'_m':'');return art(k+v)||art(k)};if(name==='carside'&&(qv('carside')||qv('ticketqueue')))break;if((name==='queue'||name==='queuebig')&&G.ent===1&&qv('ticketqueue'))break;if(name==='queue'&&G.ent===0&&qProg()>=.7&&qv('nearly'))break;if(!qv('firstsight'))drawTunnel(name==='queue');break}
  case'rooms':{const st4=(G.stages||[]).find(x=>x.code===4);if(st4&&G.now&&st4.end-G.now<=1&&art('cabinarr'))break;{const n=G.day!=null&&G.now?E.crowd(G.day,G.now)[2]:300,v=held('rooms',n<60?'_s':n<200?'_m':'');if(art('rooms'+v)||art('rooms'))break}ctx.drawImage(bgA,0,0);txt('NEXT CABIN',120,46,P.blk,{a:'c'});const n=Math.min(roomPeople.length,Math.round(roomPeople.length*Math.min(1,crowdN(2)/300))+20);roomPeople.slice(roomPeople.length-n).forEach(person);drawChar(vis(),120,224,2,true);}break;
  case'rideA':case'rideB':if(ART.cabin||ART.view){const busy=cabinLoad()>=60;if(!(name==='rideA'?(busy&&art('cabinin'))||art('view'):art('upview')))art('cabin');px(ctx,'#1d1f26',54,30,132,11);txt(name==='rideA'?'TO GOTSCHNABODEN':'TO GOTSCHNAGRAT',120,32,P.wht,{a:'c'});break}{px(ctx,'#2a2a34',0,28,W,224);px(ctx,'#8ec5ff',16,40,208,120);ctx.save();ctx.beginPath();ctx.rect(16,40,208,120);ctx.clip();
   const off=(t*.6)%200;for(let x=16;x<224;x++){const h=150-(x-16)*.45+Math.sin((x+off)*.05)*3;px(ctx,P.snow,x,h,1,170-h)}
@@ -573,6 +580,8 @@ function drawScene(name){
   const mash=scr.mode==='mash',run=mash?Math.min(1,scr.taps/12):op*.15;
   for(let i=0;i<6;i++){const x=196-run*70-(i%3)*12+((i*7)%5),y=176+((i*5)%4)*7;if(op>.5)ctx.drawImage(sprImg(BKS,mp(pick(HM,R(i*7+2)),pick(JK,R(i*3+5)),pick(SK,R(i+9)))),x-(mash?((t>>2)&1):0),y)}
   drawChar(vis(),Math.round(176-run*44),222,2,true);if(mash&&(t>>3)&1)px(ctx,P.wht,Math.round(196-run*44),236,6,1);}break;
+ case'curveball':case'jam':case'oldfriends':case'gate':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
+ case'switchview':if(art('nearly_v1'))break;if(art('nearly'))break;break;
  case'top':if(art(cabinLoad()<60?'topq':'topout'))break;ctx.drawImage(bgP,0,0);txt('GOTSCHNAGRAT',180,126,P.wht,{a:'c'});txt('PARSENN',41,171,P.blk,{a:'c'});drawChar(vis(),100,206,2,false);break;
  }}
 function qProg(){const st=(G.stages||[]).filter(s=>s.code<=1);if(!st.length)return 0;const a=st[0].start,b=st[st.length-1].end;return Math.max(0,Math.min(1,(G.now-a)/Math.max(1,b-a)))}
@@ -612,10 +621,9 @@ function button(cx,y,label,key,kc,kt){const w=label.length*8+30,x=Math.round(cx-
 function drawHelp(){px(ctx,P.ink,0,0,W,H);
  for(const s of stars)if(((t>>3)+s.p)%40<37)px(ctx,s.b?'#3b4a8a':'#24306a',s.x,s.y*3.3);
  txt('HOW TO PLAY',120,8,P.yel,{a:'c',s:2,sh:P.red});
- ['GET UP THE GOTSCHNABAHN','AND SKI PARSENN ON A','SNOWY SATURDAY. SO DOES','EVERYONE ELSE.'].forEach((l,i)=>txt(l,120,34+i*11,P.wht,{a:'c'}));
- txt('YOUR THREE SCORES',120,86,P.cyan,{a:'c'});
- [['TIME TO TOP','BASE TO TOP',P.cyan],['PATIENCE','LIFE METER',P.pink],['SKI TIME','UNTIL 16:00',P.yel]].forEach(([a,b,c],i)=>{const y=100+i*12;px(ctx,c,10,y+1,6,6);txt(a,20,y,c);txt(b,230,y,P.wht,{a:'r'})});
- txt('AVERAGE = HAPPINESS',120,140,P.green,{a:'c'});
+ ['GET UP THE GOTSCHNABAHN','AND SKI PARSENN ON A','SNOWY SATURDAY.'].forEach((l,i)=>txt(l,120,32+i*11,P.wht,{a:'c'}));
+ ['TO WIN, ACHIEVE THE HIGHEST','AVERAGE HAPPINESS SCORE,','BASED ON THREE SCORES:'].forEach((l,i)=>txt(l,120,70+i*11,P.green,{a:'c'}));
+ [['TIME TO TOP','BASE TO TOP',P.cyan],['PATIENCE','LIFE METER',P.pink],['SKI TIME','ARRIVAL TO 16:00',P.yel]].forEach(([a,b,c],i)=>{const y=108+i*12;px(ctx,c,10,y+1,6,6);txt(a,20,y,c);txt(b,230,y,P.wht,{a:'r'})});
  txt('PATIENCE',120,160,P.pink,{a:'c'});
  const cyc=t%360,demo=cyc<240?Math.max(8,100-Math.floor(cyc/2.6)):100,col=demo>20?P.pink:P.red;
  px(ctx,'#1b2340',54,172,132,7);for(let s=0;s<22;s++)if(s*6<Math.round(demo/100*132))px(ctx,col,54+s*6,173,5,5);
@@ -624,19 +632,19 @@ function drawHelp(){px(ctx,P.ink,0,0,W,H);
  ['ARROWS: MOVE   A: PICK','OR TAP A CHOICE TWICE','B: GO BACK A STEP','QUIT: BUTTON AT THE TOP'].forEach((l,i)=>txt(l,120,274+i*11,P.wht,{a:'c'}));
  ['EVERY QUEUE COMES FROM A','NETLOGO SIMULATION OF THE','REAL LIFT ON A BUSY DAY.'].forEach((l,i)=>txt(l,120,324+i*11,P.mute,{a:'c'}));
  if(!loaded)txt(loadMsg+' '+loadPct+'%',120,372,P.cyan,{a:'c'});
- else scr.btn=button(120,367,scr.from==='title'?'BACK':'PLAY','A',P.yel,P.blk);
+ else scr.btn=button(120,367,scr.from?'BACK':'PLAY','A',P.yel,P.blk);
  drawChar(0,20,374,1,false);drawChar(2,214,374,1,false);}
 function drawTitle(){ctx.drawImage(bgT,0,0);
  for(const s of stars)if(((t>>3)+s.p)%40<37)px(ctx,s.b?P.wht:'#9fb3ff',s.x,s.y);
  const u1=(t/900)%1,u2=((t/900)+.5)%1;cabin(V[0]+(M[0]-V[0])*u1+1,V[1]+(M[1]-V[1])*u1,1);cabin(M[0]+(S[0]-M[0])*u2+1,M[1]+(S[1]-M[1])*u2,1);
- txt('1UP 000',4,4,P.wht);txt('HI-HAPPY '+String(best()).padStart(3,'0'),120,4,P.red,{a:'c'});txt('PASS 1',236,4,P.wht,{a:'r'});
+ txt('HI-HAPPY '+String(best()).padStart(3,'0'),120,4,P.red,{a:'c'});
  if(fontOK)for(const[w,y,s]of[['GOTSCHNA',24,3],['RUSH',54,4]]){txt(w,120,y,P.yel,{a:'c',s,sh:P.red});ctx.save();ctx.beginPath();ctx.rect(0,y+5*s,W,9*s);ctx.clip();txt(w,120,y,P.org,{a:'c',s});ctx.restore()}
- txt('THE GREAT KLOSTERS QUEUE',120,96,P.wht,{a:'c',out:P.ink});
- if(!loaded)txt(loadMsg+' '+loadPct+'%',120,114,P.cyan,{a:'c',out:P.blk});
- else if(title.msg)txt(title.msg,120,114,P.pink,{a:'c',out:P.blk});
- else if((t>>5)%3<2)txt(((t>>6)&1)?'PRESS A TO START':'INSERT SKI PASS',120,114,P.yel,{a:'c',out:P.blk});
- if(loaded&&!title.msg)title.btn=button(120,132,'HOW TO PLAY','B','#3b5bb5',P.wht);
- if(loaded&&!title.msg&&window.GR_ONLINE){const g=GR_ONLINE.group;title.sbtn=button(120,156,'SHARE','S','#2e8b57',P.wht);title.fbtn=button(120,180,g?'GROUP: '+g:'FAMILY CHALLENGE','F','#c8102e',P.wht);if(g)txt('SAME SATURDAY FOR THE GROUP',120,206,P.yel,{a:'c',out:P.blk})}else{title.sbtn=null;title.fbtn=null}
+ ['GET TO THE TOP AS FAST AS','YOU CAN WITHOUT LOSING','YOUR PATIENCE!'].forEach((l,i)=>txt(l,120,92+i*11,P.wht,{a:'c',out:P.ink}));
+ if(!loaded)txt(loadMsg+' '+loadPct+'%',120,130,P.cyan,{a:'c',out:P.blk});
+ else if(title.msg)txt(title.msg,120,130,P.pink,{a:'c',out:P.blk});
+ else if((t>>5)%3<2)txt('TAP A SKIER TO START',120,130,P.yel,{a:'c',out:P.blk});
+ title.btn=null;title.sbtn=null;
+ if(loaded&&!title.msg&&window.GR_ONLINE){const g=GR_ONLINE.group;title.fbtn=button(120,148,g?'GROUP: '+g:'FAMILY CHALLENGE','F','#c8102e',P.wht);title.abtn=button(120,172,'ABOUT','?','#3b5bb5',P.wht);if(g)txt('SAME SATURDAY FOR THE GROUP',120,198,P.yel,{a:'c',out:P.blk})}else{title.fbtn=null;title.abtn=null}
  txt('CHOOSE YOUR SKIER',120,336,P.cyan,{a:'c'});
  if(SKS.skiers_s)for(let i=0;i<6;i++)skier(0,i,i*40,352+(((t>>4)+i)&1?-1:0));else [44,120,196].forEach((cx,i)=>drawChar(i,cx,358+(((t>>4)+i)&1?-1:0),2,false));}
 function drawPick(){px(ctx,P.ink,0,0,W,H);
@@ -727,10 +735,10 @@ function choose(i){const c=scr.choices[i];if(!c)return;if(c.off){scr.msg=c.why;s
 function goBack(){if(G.ghost!=null||!hist.length){beep(180,.1);return}const h=hist.pop();G=h.G;scr=h.scr;scr.typed=1e9;scr.msg=null;scr.wait=0;beep(500,.06)}
 function key(k){
  if(window.GR_ONLINE&&GR_ONLINE.isOpen()){if(k==='B')GR_ONLINE.close();return}
- if(scr.mode==='help'){if((k==='A'||(k==='B'&&scr.from==='title'))&&loaded){const f=scr.from;scr={mode:'title'};f?beep(660):jingle()}return}
+ if(scr.mode==='help'){if(!loaded)return;if(k==='A'&&!scr.from){helpSeen=true;scr={mode:'pick',born:t};jingle();return}if(k==='A'||k==='B'){scr={mode:'title'};beep(660)}return}
  if(scr.mode==='title'){
   if(k==='B'){scr={mode:'help',from:'title'};beep(440);return}
-  if(k==='A'){if(!loaded)return;scr={mode:'pick',born:t};title.msg='';beep(880)}return}
+  if(k==='A'){if(!loaded)return;title.msg='';if(!helpSeen){scr={mode:'help'};beep(880);return}scr={mode:'pick',born:t};beep(880)}return}
  if(scr.mode==='pick'){
   if(k==='U'||k==='L'){title.ch=(title.ch+5)%6;title.msg='';beep(660)}else if(k==='D'||k==='R'){title.ch=(title.ch+1)%6;title.msg='';beep(660)}
   else if(k==='B'){scr={mode:'title'};beep(440)}
@@ -762,7 +770,7 @@ addEventListener('keydown',e=>{const k=KM[e.key];if(e.target.closest?.('.gpanel'
 document.querySelectorAll('[data-k]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();key(b.dataset.k)});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();key(b.dataset.k)}})});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
  if(scr.mode==='title'&&title.fbtn&&loaded){const [bx,by,bw,bh]=title.fbtn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){GR_ONLINE.groupPanel(null);return}}
- if(scr.mode==='title'&&title.sbtn&&loaded){const [bx,by,bw,bh]=title.sbtn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){GR_ONLINE.share(null);return}}
+ if(scr.mode==='title'&&title.abtn&&loaded){const [bx,by,bw,bh]=title.abtn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){GR_ONLINE.about();return}}
  if(scr.mode==='title'&&title.btn&&loaded){const [bx,by,bw,bh]=title.btn;if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4){key('B');return}}
  if(scr.mode==='title'&&loaded&&y>=328&&y<392){title.ch=Math.max(0,Math.min(5,Math.floor(x/40)));title.msg='';key('A');return}
  if(scr.mode==='pick'){const i=scr.cy?scr.cy.findIndex(cy=>y>=cy&&y<cy+52):-1;if(i>=0){if(i===title.ch||PICK[i].soon){title.ch=i;key('A')}else{title.ch=i;title.msg='';beep(660)}return}if(y>364){key('B');return}return}
@@ -802,5 +810,6 @@ function draw(){
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(250,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+window.GR_RULES=()=>{scr={mode:'help',from:'about'}};
 window.__dbg={get G(){return G},get scr(){return scr},get title(){return title},key,step:n=>{for(let i=0;i<n;i++)step();draw()},get loaded(){return loaded},quit};
 }

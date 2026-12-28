@@ -3,7 +3,7 @@
    otherwise the claude.ai page database, otherwise this browser only. */
 (function(){
 const CFG=Object.assign({supabaseUrl:'',supabaseKey:'',shareUrl:'https://dbryandml.github.io/gotschna-rush/'},window.GR_CONFIG||{});
-const VERSION='proto-2026-12-26';
+const VERSION='proto-2026-12-28';
 const CHAR_NAMES=['SINGLE SKIER','FAMILY','POWDER HOUNDS','THE COUPLE','TEENAGE FRIENDS','RETIRED LOCAL'];
 
 /* ---------- survey questions (edit here; see the survey doc) ---------- */
@@ -92,7 +92,7 @@ function host(){return document.querySelector('.scrwrap')}
 function close(){if(panel){panel.remove();panel=null}const cv=document.getElementById('scr');cv&&cv.focus&&cv.focus()}
 function open(build){close();panel=document.createElement('div');panel.className='gpanel';panel.setAttribute('role','dialog');host().appendChild(panel);build(panel);
  // survey pages start at the top with nothing opened (on a phone, focusing a drop-down opens its list); other panels focus their first field or button
- if(panel.querySelector('select')){const h=panel.querySelector('h2');panel.scrollTop=0;if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}}
+ if(panel.querySelector('select')||panel.classList.contains('gabout')){const h=panel.querySelector('h2');panel.scrollTop=0;if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}}
  else{const f=panel.querySelector('input,button');f&&f.focus()}}
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,fn])=>e.addEventListener(ev,fn));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.flat().filter(k=>k!=null&&k!==false).forEach(k=>e.append(k instanceof Node?k:document.createTextNode(String(k))));return e};
 const btn=(label,fn,cls='')=>el('button',{type:'button',class:'gbtn '+cls,on:{click:fn}},label);
@@ -167,5 +167,17 @@ function groupPanel(ctx){open(p=>{const g=GROUP.name;
   el('label',{for:'ggroup'},'Group name (3\u201312 characters, keep it friendly):'),inp,msg,
   el('div',{class:'grow'},btn('MAKE GROUP',()=>{const prob=nameProblem(inp.value);if(prob){msg.textContent=prob;return}setGroup(cleanName(inp.value));try{history.replaceState(null,'','?g='+encodeURIComponent(GROUP.name).replace(/%20/g,'+'))}catch(e){}groupPanel(ctx)},'gyes'),btn('CLOSE',close)));
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')p.querySelector('.gyes').click()})})}
-window.GR_ONLINE={survey,rank,board,share,close,groupPanel,groupBoard,isOpen:()=>!!panel,nameProblem,get mode(){return STORE.mode},CHAR_NAMES,get group(){return GROUP.name},groupDay};
+function about(){open(p=>{p.classList.add('gabout');const q=(h,...t)=>[el('h3',{},h),el('p',{},...t)],a=(href,txt)=>el('a',{href,target:'_blank',rel:'noopener'},txt);
+ p.append(el('h2',{},'ABOUT THE GAME'),
+  ...q('What is Gotschna rush?','A free game about a busy Saturday at the Gotschnabahn in Klosters. Pick a skier, choose when to set off and how to get there, and try to reach Gotschnagrat with your patience intact.'),
+  ...q('Are the queues real?','They come from a computer model of the Gotschnabahn, built in NetLogo and checked against counts at the lift. The game replays 20 simulated busy Saturdays: when you join the queue, you take the place of a simulated skier who arrived at the same minute with the same kind of ticket.'),
+  ...q('How to play','Tap a choice twice to pick it. B goes back a step; \u2715 quits. Keys: arrows, Enter = A, Esc = B. Your score is happiness: time to the top, patience left and time on the slopes before 16:00.'),
+  el('div',{class:'grow'},btn('FULL RULES',()=>{close();window.GR_RULES&&window.GR_RULES()})),
+  ...q('Family challenge','Make a group, send the link, and everyone plays the same Saturday. Saved scores go on your group\u2019s board as well as the main one.'),
+  ...q('Your data','The survey is anonymous: drop-down answers only, no names or e-mails, and not linked to your board name. Board names are checked for rude words.'),
+  ...q('Who made it?','Daniel Bryan, a skier in Klosters, as a personal, non-commercial project. It is not an official game of Davos Klosters Mountains or the Gotschnabahn. A write-up of the study is coming soon.'),
+  el('p',{},'Feedback: ',a('https://www.linkedin.com/in/daniel-bryan-acca/','LinkedIn'),' \u00b7 ',a('https://substack.com/@gradientdissident','Substack')),
+  ...q('Sound','On iPhone, sound needs the silent switch off.'),
+  el('div',{class:'grow'},btn('CLOSE',close,'gyes')))})}
+window.GR_ONLINE={survey,rank,board,share,close,about,groupPanel,groupBoard,isOpen:()=>!!panel,nameProblem,get mode(){return STORE.mode},CHAR_NAMES,get group(){return GROUP.name},groupDay};
 })();
