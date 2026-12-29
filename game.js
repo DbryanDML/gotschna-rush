@@ -167,7 +167,7 @@ for(let x=58;x<W;x++){const u=(x-58)/182,top=Math.round(126-u*38),bot=Math.round
 px(bk,'#a81f18',56,124,4,28);px(bk,'#2a2f3a',57,128,2,8);
 px(bk,'#1f2f8a',14,124,9,9);px(bk,'#1f2f8a',24,124,9,9);px(bk,P.wht,17,126,3,5);px(bk,P.wht,28,126,2,5);
 /* pictures made from Dan's photos (AI redraw in ElevenLabs, fitted to 240x224 and 32 colours); the drawn versions stay as a fallback */
-const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1','skischool']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
+const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1','skischool','gate_t','switchpoint']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
 const SKS={};for(const k of['skiers_s','skiers_m']){const im=new Image();im.onload=()=>{SKS[k]=im};im.src='art/'+k+'.png'}
 function skier(sz,i,x,y){const im=SKS[sz?'skiers_m':'skiers_s'];if(!im)return false;const cw=sz?64:40,ch=sz?46:32;ctx.drawImage(im,i*cw,0,cw,ch,x,y,cw,ch);return true}
 function art(k){if(ART[k]){ctx.drawImage(ART[k],0,28);return true}return false}
@@ -377,7 +377,7 @@ function jumpCand(){const mine=outQ(G.stages);if(!mine)return null;let best=null
   if(o&&o[0]<=G.now&&o[1]>G.now+1&&o[1]<bo){bo=o[1];best={g,st}}}
  return best&&mine[1]-bo>=2?best:null}
 function evJump(j){const s=scr;
- show({scene:qHere(),hdr:'THE SWITCH',text:'YOU\u2019RE IN THE QUEUE FOR THE TICKET OFFICE. DO YOU SKIP THE LINE AND JOIN THE OTHER QUEUE WHEN YOU\u2019RE NEAR THE FRONT?',choices:[
+ show({scene:'switchpoint',hdr:'THE SWITCH',text:'YOU\u2019RE IN THE QUEUE FOR THE TICKET OFFICE. DO YOU SKIP THE LINE AND JOIN THE OTHER QUEUE WHEN YOU\u2019RE NEAR THE FRONT?',choices:[
   {t:'STEP SIDEWAYS',note:'SAVES SOME MINUTES. 1 IN 10: SENT TO THE BACK',f:()=>{
    if(rnd()<.1){pat(-10);sad();show({scene:qHere(),hdr:'CAUGHT',text:'"EXCUSE ME. THE BACK IS THAT WAY." A HUNDRED PAIRS OF GOGGLES WATCH YOU WALK ALL THE WAY TO THE END OF THE TICKET QUEUE.',next:()=>{rematch(G.now,1);G.ev.switchAt=-1;resume(s)();G.seenRooms=false;G.cabinChecked=false}})}
    else{G.ghost=j.g;G.g2=null;G.stages=j.st;G.lastCode=codeAt(G.now);G.ent=0;G.jumped=true;show({scene:'switchview',hdr:'THE SWITCH',text:'ONE STEP TO THE SIDE, A MUMBLED SORRY, AND YOU ARE IN THE ENTRANCE QUEUE, A FEW METRES FROM THE DOORS.',next:resume(s)})}}},
@@ -563,7 +563,7 @@ function drawScene(name){
  case'evening':if(!art('evening'))ctx.drawImage(bgP,0,0);break;
  case'hotel':if(!art('hotel'))ctx.drawImage(bgF,0,0);break;
  case'carpark':{const p=G.parkT||0;if(art(p>=540?'carpark3':p>=510?'carpark2':'carpark1'))break;if(!art('carpark'))ctx.drawImage(bgD,0,0);break}
- case'entrance':if(!art('entrance'))drawTunnel(true);break;
+ case'entrance':if(G&&G.ent===1&&art('gate_t'))break;if(!art('entrance'))drawTunnel(true);break;
  case'carside':case'tunnel':case'queue':case'queuebig':{const qv=k=>{const tm=G.now||G.T,n=G.day!=null&&tm?E.crowd(G.day,tm)[k==='ticketqueue'?1:0]:200,v=held(k,n<40?'_s':n<150?'_m':'');return art(k+v)||art(k)};if(name==='carside'&&(qv('carside')||qv('ticketqueue')))break;if((name==='queue'||name==='queuebig')&&G.ent===1&&qv('ticketqueue'))break;if(name==='queue'&&G.ent===0&&qProg()>=.7&&qv('nearly'))break;if(!qv('firstsight'))drawTunnel(name==='queue');break}
  case'rooms':{const st4=(G.stages||[]).find(x=>x.code===4);if(st4&&G.now&&st4.end-G.now<=1&&art('cabinarr'))break;{const n=G.day!=null&&G.now?E.crowd(G.day,G.now)[2]:300,v=held('rooms',n<60?'_s':n<200?'_m':'');if(art('rooms'+v)||art('rooms'))break}ctx.drawImage(bgA,0,0);txt('NEXT CABIN',120,46,P.blk,{a:'c'});const n=Math.min(roomPeople.length,Math.round(roomPeople.length*Math.min(1,crowdN(2)/300))+20);roomPeople.slice(roomPeople.length-n).forEach(person);drawChar(vis(),120,224,2,true);}break;
  case'rideA':case'rideB':if(ART.cabin||ART.view){const busy=cabinLoad()>=60;if(!(name==='rideA'?(busy&&art('cabinin'))||art('view'):art('upview')))art('cabin');px(ctx,'#1d1f26',54,30,132,11);txt(name==='rideA'?'TO GOTSCHNABODEN':'TO GOTSCHNAGRAT',120,32,P.wht,{a:'c'});break}{px(ctx,'#2a2a34',0,28,W,224);px(ctx,'#8ec5ff',16,40,208,120);ctx.save();ctx.beginPath();ctx.rect(16,40,208,120);ctx.clip();
@@ -580,7 +580,7 @@ function drawScene(name){
   const mash=scr.mode==='mash',run=mash?Math.min(1,scr.taps/12):op*.15;
   for(let i=0;i<6;i++){const x=196-run*70-(i%3)*12+((i*7)%5),y=176+((i*5)%4)*7;if(op>.5)ctx.drawImage(sprImg(BKS,mp(pick(HM,R(i*7+2)),pick(JK,R(i*3+5)),pick(SK,R(i+9)))),x-(mash?((t>>2)&1):0),y)}
   drawChar(vis(),Math.round(176-run*44),222,2,true);if(mash&&(t>>3)&1)px(ctx,P.wht,Math.round(196-run*44),236,6,1);}break;
- case'curveball':case'jam':case'oldfriends':case'gate':case'skischool':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
+ case'curveball':case'jam':case'oldfriends':case'gate':case'skischool':case'switchpoint':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
  case'switchview':if(art('nearly_v1'))break;if(art('nearly'))break;break;
  case'top':if(art(cabinLoad()<60?'topq':'topout'))break;ctx.drawImage(bgP,0,0);txt('GOTSCHNAGRAT',180,126,P.wht,{a:'c'});txt('PARSENN',41,171,P.blk,{a:'c'});drawChar(vis(),100,206,2,false);break;
  }}
