@@ -167,7 +167,7 @@ for(let x=58;x<W;x++){const u=(x-58)/182,top=Math.round(126-u*38),bot=Math.round
 px(bk,'#a81f18',56,124,4,28);px(bk,'#2a2f3a',57,128,2,8);
 px(bk,'#1f2f8a',14,124,9,9);px(bk,'#1f2f8a',24,124,9,9);px(bk,P.wht,17,126,3,5);px(bk,P.wht,28,126,2,5);
 /* pictures made from Dan's photos (AI redraw in ElevenLabs, fitted to 240x224 and 32 colours); the drawn versions stay as a fallback */
-const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1','skischool','gate_t','switchpoint']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
+const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1','skischool','gate_t','switchpoint','entrance_m','entrance_b','kasse_s','sprint_q','topin_q']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
 const SKS={};for(const k of['skiers_s','skiers_m']){const im=new Image();im.onload=()=>{SKS[k]=im};im.src='art/'+k+'.png'}
 function skier(sz,i,x,y){const im=SKS[sz?'skiers_m':'skiers_s'];if(!im)return false;const cw=sz?64:40,ch=sz?46:32;ctx.drawImage(im,i*cw,0,cw,ch,x,y,cw,ch);return true}
 function art(k){if(ART[k]){ctx.drawImage(ART[k],0,28);return true}return false}
@@ -409,7 +409,7 @@ function ch4(){if(!G.underDone&&(G.mode==='train'||G.mode==='bus')){G.underDone=
  if(!G.toiletDone&&rnd()<(G.party>2?.35:.25)){G.toiletDone=true;return show({scene:'curveball',hdr:'CURVE BALL: TOILET',text:kids()?'THE 8-YEAR-OLD NEEDS THE TOILET. NOW. OR, POSSIBLY, LATER.':G.party>1?'JUST BEFORE THE QUEUE, ONE OF YOU NEEDS THE TOILET.':'JUST BEFORE THE QUEUE YOU REALISE YOU NEED THE TOILET.',choices:[
   {t:'GO NOW',m:8,p:-5,f:()=>{pat(-5);G.T+=8;G.now=G.T;G.crowdT=G.now;ch4()}},{t:'HOLD ON AND HOPE',note:'IF IT CANNOT WAIT: YOU LOSE YOUR PLACE, PATIENCE -20',f:()=>{G.toilet=true;ch4()}}]})}
  const hasT=G.cls==='holder';
- const n0q=E.crowd(G.day,G.now)[0],bigQ=n0q>=150; // small queue: no Plan B, no time notes
+ const n0q=E.crowd(G.day,G.now)[0],bigQ=n0q>=150;G.arr=n0q<40?'Q':n0q<150?'M':'B'; // small queue: no Plan B, no time notes
  show({scene:'tunnel',hdr:'CH.4 THE FIRST SIGHT',text:(n0=>n0<40?'A SHORT, CIVILISED LINE. YOU MAY HAVE TIMED THIS PERFECTLY.':n0<150?'A SMALL QUEUE, BUT IT IS MOVING. MOSTLY.':'IT IS THE KIND OF QUEUE THAT HAS ITS OWN WEATHER.')(E.crowd(G.day,G.now)[0]),tip:hasT?'YOU HAVE A TICKET: EITHER ENTRANCE WORKS. THE MAIN ENTRANCE IS USUALLY QUICKER.':'NO TICKET YET, SO IT HAS TO BE THE TICKET COUNTER QUEUE.',choices:[
   {t:'MAIN ENTRANCE',note:bigQ?'TIME AND PATIENCE DEPEND ON THE QUEUE':'',off:!hasT,why:'THE MAIN ENTRANCE IS FOR TICKET HOLDERS. THE ATTENDANT POINTS AT THE TICKET COUNTER WITH THE PATIENCE OF A SAINT.',f:()=>{G.ent=0;startRun()}},
   {t:'TICKET COUNTER',note:bigQ?'TIME AND PATIENCE DEPEND ON THE QUEUE':'',f:()=>{G.ent=1;startRun()}},
@@ -437,6 +437,8 @@ const qBig=()=>{const c=codeAt(G.now);return c<=1?'queuebig':sceneFor(c)}; // th
 // a picture size, once chosen, is kept for the rest of that queue stage (no flicking when the count sits on a boundary)
 function held(k,v){if(!G.stages||G.now==null)return v;const st=G.stages.filter(x=>x.start<=G.now).pop()||G.stages[0],key=k+'|'+st.code+'|'+st.start;G.hold=G.hold||{};if(!(key in G.hold))G.hold[key]=v;return G.hold[key]}
 // people in the player's own lower cabin: the most waiting in the lower rooms while they were there, at most one cabin (110)
+// pictures after arrival follow the queue you saw on arrival (Dan, 29 Dec): short = quiet all the way, big = busy all the way, in between = that stage's own crowd
+const busyBy=own=>G&&G.arr==='Q'?false:G&&G.arr==='B'?true:own;
 function cabinLoad(){const st=(G.stages||[]).find(x=>x.code===4);if(!st||G.day==null)return G.day!=null&&G.now?Math.min(110,E.crowd(G.day,G.now)[2]):0;let m=0;for(let t=st.start;t<=st.end;t++)m=Math.max(m,E.crowd(G.day,t)[2]);return Math.min(110,m)} // in-queue events keep the picture the player was looking at
 function sceneFor(c){return c<=1?'queue':c===2?'entrance':c===3?'kasse':c===4?'rooms':c===5?'rideA':c<=8?'mid':c===9?'rideB':'topin'}
 const STAGE_NAME={0:'QUEUE: MAIN ENTRANCE',1:'QUEUE: TICKET COUNTER',2:'THE TURNSTILES',3:'THE TICKET COUNTER',4:'LOWER WAITING ROOMS',5:'LOWER CABIN',6:'MID STATION: QUEUE',7:'MID-STATION GATE',8:'UPPER WAITING ROOM',9:'UPPER CABIN',11:'THE TOP'};
@@ -532,9 +534,9 @@ function finish(){G.top=G.now;pat(G.topPen);if(G.pat<1)G.pat=1;
  G.hind=kid+(G.coffeeSaved?'YOUR '+drink()+' COST 20 MINUTES BUT KEPT YOU IN THE GAME.':G.who===1&&G.school&&G.base<=540?'SKI SCHOOL STARTS AT 09:00, RIGHT IN THE BUSIEST HOUR. THE PRICE OF A CHILD-FREE MORNING.':best&&Math.max(450,best.a)!==G.base?'ON THIS DAY, ARRIVING AT '+hm(Math.max(450,best.a))+' GOT PEOPLE UP IN ABOUT '+best.m+' MINS.':'YOU PICKED THE BEST TIME OF THE DAY. SMUG IS ALLOWED.');
  G.fact=FACTS[rnd()*FACTS.length|0];
  const evening=()=>show({scene:'evening',hdr:'CONGRATULATIONS!',text:'YOU\u2019VE COMPLETED THE GAME. '+endText(),next:()=>{jingle();scr={mode:'res',page:0,sel:0,t0:t,born:t}}});
- const quiet=cabinLoad()<60;
+ const quiet=!busyBy(cabinLoad()>=60);
  const lunch=evening; // couple's lunch now told in the evening text
- show({scene:'topin',hdr:hm(G.top)+' GOTSCHNAGRAT',text:'THE CABIN DOORS SLIDE OPEN. EVERYONE STOMPS ACROSS THE GREEN FLOOR TOWARDS THE LIGHT.',next:()=>show({scene:'top',hdr:'YOU MADE IT',text:(quiet?'FRESH SNOW AND HARDLY A SOUL. ':'HALF OF KLOSTERS IS CLICKING INTO THEIR SKIS. ')+'HAVE A GREAT DAY SKIING!',next:lunch})})}
+ show({scene:quiet?'topin_q':'topin',hdr:hm(G.top)+' GOTSCHNAGRAT',text:'THE CABIN DOORS SLIDE OPEN. EVERYONE STOMPS ACROSS THE GREEN FLOOR TOWARDS THE LIGHT.',next:()=>show({scene:'top',hdr:'YOU MADE IT',text:(quiet?'FRESH SNOW AND HARDLY A SOUL. ':'HALF OF KLOSTERS IS CLICKING INTO THEIR SKIS. ')+'HAVE A GREAT DAY SKIING!',next:lunch})})}
 function gameOver(){sad();const made=E.days[G.day].sk.filter(s=>s.top>=G.base&&s.top<=G.now).length;
  scr={mode:'over',made,stage:STAGE_NAME[codeAt(G.now)]||'THE QUEUE',lasted:G.now-G.base,sel:0,born:t}}
 
@@ -564,24 +566,24 @@ function drawScene(name){
   for(let i=0;i<9;i++)ctx.drawImage(sprImg(BKS,mp(pick(HM,R(i*11)),pick(JK,R(i*7)),pick(SK,R(i*3)))),10+i*25+((i&1)*4),150+((i*5)%3)*10,14,22);
   drawChar(vis(),150,206,2,true);}break;
  case'arrive':{if(art('arrive'))break;ctx.drawImage(bgK,0,0);[[12,196],[34,204]].forEach(([x,y],i)=>ctx.drawImage(sprImg(BKS,mp(pick(HM,R(i*17+3)),pick(JK,R(i*5+2)),pick(SK,R(i*9+1)))),x,y));drawChar(vis(),60,196,3,true);}break;
- case'kasse':if(!art('kasse'))drawTunnel(true);break;
+ case'kasse':if(G&&G.arr==='Q'&&art('kasse_s'))break;if(!art('kasse'))drawTunnel(true);break;
  case'underpass':if(!art('underpass'))drawTunnel(false);break;
  case'busarrive':if(!art('busarrive'))ctx.drawImage(bgD,0,0);break;
- case'topin':case'lunch':if(!art(name))ctx.drawImage(bgP,0,0);break;
+ case'topin_q':case'topin':case'lunch':if(name==='topin'&&!busyBy(cabinLoad()>=60)&&art('topin_q'))break;if(!art(name)&&!art('topin'))ctx.drawImage(bgP,0,0);break;
  case'evening':if(!art('evening'))ctx.drawImage(bgP,0,0);break;
  case'hotel':if(!art('hotel'))ctx.drawImage(bgF,0,0);break;
  case'carpark':{const p=G.parkT||0;if(art(p>=540?'carpark3':p>=510?'carpark2':'carpark1'))break;if(!art('carpark'))ctx.drawImage(bgD,0,0);break}
- case'entrance':if(G&&G.ent===1&&art('gate_t'))break;if(!art('entrance'))drawTunnel(true);break;
+ case'entrance':if(G&&G.ent===1&&art('gate_t'))break;if(G&&G.arr==='B'&&art('entrance_b'))break;if(G&&G.arr==='M'&&art('entrance_m'))break;if(!art('entrance'))drawTunnel(true);break;
  case'carside':case'tunnel':case'queue':case'queuebig':{const qv=k=>{const tm=G.now||G.T,n=G.day!=null&&tm?E.crowd(G.day,tm)[k==='ticketqueue'?1:0]:200,v=held(k,n<40?'_s':n<150?'_m':'');return art(k+v)||art(k)};if(name==='carside'&&(qv('carside')||qv('ticketqueue')))break;if((name==='queue'||name==='queuebig')&&G.ent===1&&qv('ticketqueue'))break;if(name==='queue'&&G.ent===0&&qProg()>=.7&&qv('nearly'))break;if(!qv('firstsight'))drawTunnel(name==='queue');break}
- case'rooms':{const st4=(G.stages||[]).find(x=>x.code===4);if(st4&&G.now&&st4.end-G.now<=1&&art('cabinarr'))break;{const n=G.day!=null&&G.now?E.crowd(G.day,G.now)[2]:300,v=held('rooms',n<60?'_s':n<200?'_m':'');if(art('rooms'+v)||art('rooms'))break}ctx.drawImage(bgA,0,0);txt('NEXT CABIN',120,46,P.blk,{a:'c'});const n=Math.min(roomPeople.length,Math.round(roomPeople.length*Math.min(1,crowdN(2)/300))+20);roomPeople.slice(roomPeople.length-n).forEach(person);drawChar(vis(),120,224,2,true);}break;
- case'rideA':case'rideB':if(ART.cabin||ART.view){const busy=cabinLoad()>=60;if(!(name==='rideA'?(busy&&art('cabinin'))||art('view'):art('upview')))art('cabin');px(ctx,'#1d1f26',54,30,132,11);txt(name==='rideA'?'TO GOTSCHNABODEN':'TO GOTSCHNAGRAT',120,32,P.wht,{a:'c'});break}{px(ctx,'#2a2a34',0,28,W,224);px(ctx,'#8ec5ff',16,40,208,120);ctx.save();ctx.beginPath();ctx.rect(16,40,208,120);ctx.clip();
+ case'rooms':{const st4=(G.stages||[]).find(x=>x.code===4);if(st4&&G.now&&st4.end-G.now<=1&&art('cabinarr'))break;{const n=G.day!=null&&G.now?E.crowd(G.day,G.now)[2]:300,v=held('rooms',G.arr==='Q'?'_s':G.arr==='B'?'':n<60?'_s':n<200?'_m':'');if(art('rooms'+v)||art('rooms'))break}ctx.drawImage(bgA,0,0);txt('NEXT CABIN',120,46,P.blk,{a:'c'});const n=Math.min(roomPeople.length,Math.round(roomPeople.length*Math.min(1,crowdN(2)/300))+20);roomPeople.slice(roomPeople.length-n).forEach(person);drawChar(vis(),120,224,2,true);}break;
+ case'rideA':case'rideB':if(ART.cabin||ART.view){const busy=busyBy(cabinLoad()>=60);if(!(name==='rideA'?(busy&&art('cabinin'))||art('view'):art('upview')))art('cabin');px(ctx,'#1d1f26',54,30,132,11);txt(name==='rideA'?'TO GOTSCHNABODEN':'TO GOTSCHNAGRAT',120,32,P.wht,{a:'c'});break}{px(ctx,'#2a2a34',0,28,W,224);px(ctx,'#8ec5ff',16,40,208,120);ctx.save();ctx.beginPath();ctx.rect(16,40,208,120);ctx.clip();
   const off=(t*.6)%200;for(let x=16;x<224;x++){const h=150-(x-16)*.45+Math.sin((x+off)*.05)*3;px(ctx,P.snow,x,h,1,170-h)}
   for(let k=0;k<3;k++){const px0=(k*90+(t*.9))%300-40;px(ctx,P.grey,224-px0,60,3,100);px(ctx,P.grey,214-px0,60,22,3)}
   spr(ctx,PINE,{g:P.pine,W:P.snow,t:P.brown},(200-(t*.9)%220),140);line(ctx,P.dk,16,52,224,40);ctx.restore();
   px(ctx,P.lgrey,14,38,212,2);px(ctx,P.lgrey,14,160,212,2);px(ctx,'#3a3d4d',0,162,W,90);
   for(let i=0;i<14;i++)spr(ctx,HEAD,mp(pick(HM,R(i*13)),pick(JK,R(i*5)),P.yel),8+i*16+((i&1)*3),176+((i*7)%3)*16,1);
   drawChar(vis(),120,214,2,true);txt(name==='rideA'?'TO GOTSCHNABODEN':'TO GOTSCHNAGRAT',120,44,P.ink,{a:'c'});}break;
- case'mid':if(ART.mid){const k=scr&&(scr.mode==='mash'||scr.hdr==='SPRINT')?'sprint':(cabinLoad()>=60||crowdN(3)+crowdN(4)>=60)?'midbusy':'mid';if(!art(k))art('mid');break}{ctx.drawImage(bgM,0,0);txt('GOTSCHNABODEN',60,56,P.ink,{a:'c'});txt('GATE',46,150,P.blk,{a:'c'});
+ case'mid':if(ART.mid){const bz=busyBy(cabinLoad()>=60||crowdN(3)+crowdN(4)>=60),k=scr&&(scr.mode==='mash'||scr.hdr==='SPRINT')?(bz?'sprint':'sprint_q'):bz?'midbusy':'mid';if(!art(k)&&!art(k.replace('_q','')))art('mid');break}{ctx.drawImage(bgM,0,0);txt('GOTSCHNABODEN',60,56,P.ink,{a:'c'});txt('GATE',46,150,P.blk,{a:'c'});
   if(midSeen!==scr){midSeen=scr;midT=t}const op=Math.min(1,(t-midT)/45),lw=Math.round(39*(1-op));
   ctx.fillStyle='rgba(188,214,232,.6)';ctx.fillRect(158,70,lw,130);ctx.fillRect(238-lw,70,lw,130);if(lw>1){px(ctx,'#2a3fb0',158+lw-2,70,2,130);px(ctx,'#2a3fb0',238-lw,70,2,130)}
   const n=Math.min(midPeople.length,24+Math.round(midPeople.length*Math.min(1,(crowdN(3)+crowdN(4))/200)));midPeople.slice(0,n).sort((a,b)=>a.y-b.y).forEach(person);
@@ -590,7 +592,7 @@ function drawScene(name){
   drawChar(vis(),Math.round(176-run*44),222,2,true);if(mash&&(t>>3)&1)px(ctx,P.wht,Math.round(196-run*44),236,6,1);}break;
  case'curveball':case'jam':case'oldfriends':case'gate':case'skischool':case'switchpoint':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
  case'switchview':if(art('nearly_v1'))break;if(art('nearly'))break;break;
- case'top':if(art(cabinLoad()<60?'topq':'topout'))break;ctx.drawImage(bgP,0,0);txt('GOTSCHNAGRAT',180,126,P.wht,{a:'c'});txt('PARSENN',41,171,P.blk,{a:'c'});drawChar(vis(),100,206,2,false);break;
+ case'top':if(art(busyBy(cabinLoad()>=60)?'topout':'topq'))break;ctx.drawImage(bgP,0,0);txt('GOTSCHNAGRAT',180,126,P.wht,{a:'c'});txt('PARSENN',41,171,P.blk,{a:'c'});drawChar(vis(),100,206,2,false);break;
  }}
 function qProg(){const st=(G.stages||[]).filter(s=>s.code<=1);if(!st.length)return 0;const a=st[0].start,b=st[st.length-1].end;return Math.max(0,Math.min(1,(G.now-a)/Math.max(1,b-a)))}
 function drawTunnel(inQueue){ctx.drawImage(bgU,0,0);
