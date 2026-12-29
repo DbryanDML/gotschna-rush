@@ -238,10 +238,13 @@ let loaded=false,loadMsg='LOADING THE CROWD',loadPct=0;
 /* local buses reaching the lift, from the model's timetable (lines 231, 232, 234, 235, 237) */
 const BUSES=(()=>{const b=[468,471,474,480,530,600];for(let m=470;m<930;m+=30)b.push(m);for(let m=505;m<930;m+=60)b.push(m,m+29);for(let m=525;m<930;m+=60)b.push(m);for(let m=498;m<930;m+=15)if(m!==753&&m!==873)b.push(m);return [...new Set(b)].sort((x,y)=>x-y)})();
 const nextBus=m=>BUSES.find(b=>b>=m)??m;
+/* trains from Zurich reach Klosters Platz every 30 minutes (:28 and :58) on winter weekends; six choices, alarm 30 min before the 2-hour journey */
+const ZTRAINS=[[448,-20],[478,-15],[508,-10],[538,-5],[568,0],[628,0]].map(([t,c])=>({t,m:t-150,lab:hm(t-150),cost:c}));
 const WHO=[
  {name:'SINGLE SKIER',party:1,mult:1,bonus:'AT THE TOP BY 09:00',alarm:'WHAT TIME FOR THE ALARM?',modes:[['TRAIN FROM ZURICH','train'],['DRIVE FROM ZURICH','car']],
   opts:[{lab:'04:45',m:285,cost:-20},{lab:'05:45',m:345,cost:-10},{lab:'06:45',m:405,cost:0},{lab:'07:45',m:465,cost:0}],
-  leave:(o,mode)=>mode==='train'?[448,508,568,628][o.i]-120:o.m+40,arr:(o,mode)=>mode==='train'?[448,508,568,628][o.i]:o.m+40+105},
+  topts:ZTRAINS,
+  leave:(o,mode)=>mode==='train'?o.t-120:o.m+40,arr:(o,mode)=>mode==='train'?o.t:o.m+40+105},
  {name:'FAMILY',party:4,mult:1.25,bonus:'EVERYONE AT THE TOP, NO TEARS',alarm:'WHAT TIME IS BREAKFAST?',modes:[['WALK FROM THE HOTEL','walk'],['TAKE THE BUS','bus']],
   opts:[{lab:'06:30',m:390,cost:-10},{lab:'07:15',m:435,cost:-5},{lab:'08:00',m:480,cost:0},{lab:'08:45',m:525,cost:0}],
   leave:(o,mode)=>mode==='walk'?o.m+60:nextBus(o.m+60+5)-5,arr:(o,mode)=>mode==='walk'?o.m+70:nextBus(o.m+60+5)},
@@ -250,7 +253,8 @@ const WHO=[
   leave:(o,mode)=>mode==='car'?o.m+40:nextBus(o.m+40+8)-8,arr:(o,mode)=>mode==='car'?o.m+50:nextBus(o.m+40+8)},
  {name:'COUPLE',party:2,mult:1,bonus:'LUNCH AT THE TOP TOGETHER',alarm:'WHAT TIME FOR THE ALARM?',modes:[['DRIVE FROM ZURICH','car'],['TRAIN FROM ZURICH','train']],
   opts:[{lab:'04:45',m:285,cost:-20},{lab:'05:45',m:345,cost:-10},{lab:'06:45',m:405,cost:0},{lab:'07:45',m:465,cost:0}],
-  leave:(o,mode)=>mode==='train'?[448,508,568,628][o.i]-120:o.m+40,arr:(o,mode)=>mode==='train'?[448,508,568,628][o.i]:o.m+40+105},
+  topts:ZTRAINS,
+  leave:(o,mode)=>mode==='train'?o.t-120:o.m+40,arr:(o,mode)=>mode==='train'?o.t:o.m+40+105},
  {name:'TEENS',party:4,mult:.7,bonus:'THE WHOLE GANG IN ONE CABIN',alarm:'WHAT TIME FOR THE ALARM?',modes:[['TRAIN FROM LANDQUART','train'],['BUS FROM LANDQUART','bus']],
   opts:[{lab:'06:00',m:360,cost:-10},{lab:'06:45',m:405,cost:-5},{lab:'07:30',m:450,cost:0},{lab:'08:15',m:495,cost:0}],
   leave:(o,mode)=>mode==='train'?nextTrain(o.m+30+45)-45:nextBus(o.m+30+50)-50,arr:(o,mode)=>mode==='train'?nextTrain(o.m+30+45):nextBus(o.m+30+50)},
@@ -258,7 +262,8 @@ const WHO=[
   opts:[{lab:'07:15',m:435,cost:0},{lab:'08:00',m:480,cost:0},{lab:'09:00',m:540,cost:0},{lab:'10:00',m:600,cost:0}],
   leave:(o,mode)=>mode==='walk'?o.m:nextBus(o.m+5)-5,arr:(o,mode)=>mode==='walk'?o.m+15:nextBus(o.m+5)}];
 const nextTrain=m=>{let x=448;while(x<m)x+=30;return x};   // trains from Landquart reach Klosters at :28 and :58
-WHO.forEach(w=>w.opts.forEach((o,i)=>o.i=i));
+WHO.forEach(w=>{w.opts.forEach((o,i)=>o.i=i);if(w.topts&&w.topts!==ZTRAINS)w.topts.forEach((o,i)=>o.i=i)});ZTRAINS.forEach((o,i)=>o.i=i);
+const OPTS=w=>G&&G.mode==='train'&&w.topts?w.topts:w.opts;
 const FACTS=['BETWEEN 08:15 AND 09:45, 1,600 SKIERS AN HOUR ARRIVE FOR A LIFT THAT CARRIES 1,100.','AT THE PEAK ABOUT 1 IN 4 FIRST RUNS MISSES AN UPPER CABIN AT THE MID STATION.','STANDING STILL FEELS TWICE AS LONG AS RIDING. THE QUEUE IS MOSTLY STANDING STILL.'];
 const ROOMLINES=['STANDING STILL, ALL HOLDING SKIS AT SLIGHTLY DIFFERENT ANGLES.','THE WAITING ROOM IS FULL IN THE WAY ONLY SKI BOOTS CAN MAKE A ROOM FULL.','A CHILD ASKS WHETHER THIS IS THE RIDE.'];
 const QLINES=['THE QUEUE HAS THREE SPEEDS: SHUFFLE, STOP AND SIGH.','SOMEONE TURNS ROUND WITH SKIS ON THEIR SHOULDER. EVERYONE DUCKS, WITH THE REFLEXES OF LONG PRACTICE.','YOUR NEIGHBOUR\'S HELMET CAMERA IS FILMING THE QUEUE. IT IS GOING TO BE A LONG VIDEO.','A MAN IN A ONE-PIECE FROM 1987 TELLS NOBODY IN PARTICULAR THAT THERE USED TO BE NO QUEUE AT ALL.'];
@@ -269,7 +274,7 @@ function newGame(sameDay){const grp=window.GR_ONLINE&&GR_ONLINE.group,day=grp?GR
  G={day,who,pat:100,ticket:null,cls:'holder',optIx:null,mode:null,train:0,clock:null,T:null,now:null,ent:0,ghost:null,g2:null,stages:null,topPen:0,coffeeMin:0,spent:{queue:0,rooms:0,mid:0,ride:0},still:0,shuffle:0,events:0,switched:null,toilet:false,warned:false,gateB:null,badges:[],qline:rnd()*QLINES.length|0,phone:true,coffeeSaved:false,seenRooms:false,crowdT:null,lastCode:-1,buckle:false,party:WHO[who].party,mult:WHO[who].mult,school:false,tears:false,splitUp:false,drain:0,splits:0}}
 const W_=()=>WHO[G.who];
 const bonusText=()=>G.who===1&&G.school?'NO TEARS: STAY TOGETHER, NO MISHAPS':W_().bonus;
-const OPT=()=>W_().opts[G.optIx];
+const OPT=()=>OPTS(W_())[G.optIx];
 const alarmAt=(w,o)=>w.leave(o,G.mode)-(G.who===1?45:30); // alarm 30 minutes before setting off, 45 for the family
 const alarmLab=(w,o)=>hm(alarmAt(w,o));
 function pat(d){if(!d)return;G.pat=Math.max(0,Math.min(100,Math.round(G.pat+d)));G.float={v:Math.round(d),t:40};if(d<0)beep(220,.06,.06)}
@@ -286,19 +291,19 @@ function ch1(){newGame(title.same);G.clock='FRI 18:00';
 function travelScreen(text,tip){show({scene:'fri',hdr:'HOW WILL YOU GET THERE?',text,tip,choices:W_().modes.map(([l,mode])=>({t:l,f:()=>{G.mode=mode;alarmScreen()}}))})}
 function alarmText(){const m=G.mode,w=G.who;
  if(w===5)return 'NO ALARM NEEDED. THE QUEUE MELTS AWAY AFTER 11:00, OR SO EVERYONE AT THE CAFE SAYS.';
- if(m==='train')return w===4?'TRAINS FROM LANDQUART REACH KLOSTERS AT :28 AND :58.':'TRAINS REACH KLOSTERS AT :28. THE EARLIER THE TRAIN, THE SHORTER THE QUEUE. PROBABLY.';
+ if(m==='train')return w===4?'TRAINS FROM LANDQUART REACH KLOSTERS AT :28 AND :58.':'TRAINS REACH KLOSTERS AT :28 AND :58.';
  if(m==='bus')return 'LOCAL BUSES STOP AT THE LIFT SEVERAL TIMES AN HOUR. THE FIRST IS AT 07:48.';
  if(m==='car')return 'THE CAR PARKS BY THE LIFT ARE FULL BY ABOUT 09:00.';
  return 'IT IS A TEN-MINUTE WALK FROM THE HOTEL.'}
 function alarmTip(){const m=G.mode,w=G.who;
- if(w===2)return m==='bus'?'ALARM, BUS > AT THE LIFT. 40 MINUTES TO GET READY, 8 ON THE BUS. LOCALS: NO PATIENCE COST.':'ALARM, CAR > AT THE LIFT. 40 MINUTES TO GET READY, 10 TO DRIVE, THEN PARK. LOCALS: NO PATIENCE COST.';
- if(w===1)return m==='bus'?'BREAKFAST, BUS > AT THE LIFT. BREAKFAST AND BOOTS TAKE AN HOUR; THE BUS 5 MINUTES.':'BREAKFAST, SET OFF > AT THE LIFT. BREAKFAST AND BOOTS TAKE AN HOUR; THE WALK 10 MINUTES.';
+ if(w===2)return m==='bus'?'ALARM, BUS > AT THE LIFT. 30 MINUTES TO GET READY, 8 ON THE BUS. LOCALS: NO PATIENCE COST.':'ALARM, CAR > AT THE LIFT. 30 MINUTES TO GET READY, 10 TO DRIVE, THEN PARK. LOCALS: NO PATIENCE COST.';
+ if(w===1)return m==='bus'?'BREAKFAST, BUS > AT THE LIFT. BREAKFAST AND BOOTS TAKE 45 MINUTES; THE BUS 5 MINUTES.':'BREAKFAST, SET OFF > AT THE LIFT. BREAKFAST AND BOOTS TAKE 45 MINUTES; THE WALK 10 MINUTES.';
  if(w===4)return m==='bus'?'ALARM, BUS > AT THE LIFT. 30 MINUTES TO GET READY, ABOUT 50 ON THE BUS.':'ALARM, TRAIN > AT THE LIFT. 30 MINUTES TO GET READY, ABOUT 45 ON THE TRAIN.';
  if(w===5)return m==='bus'?'SET OFF, THEN AT THE LIFT. THE BUS TAKES 5 MINUTES.':'SET OFF, THEN AT THE LIFT. A 15-MINUTE WALK.';
  return m==='train'?'ALARM, TRAIN FROM ZURICH > AT THE LIFT. THE TRAIN TAKES ABOUT 2 HOURS. EARLY ALARMS COST PATIENCE.':'ALARM, SET OFF > AT THE LIFT. THE DRIVE TAKES ABOUT 1 HOUR 45. EARLY ALARMS COST PATIENCE.'}
 function alarmScreen(){const w=W_();
  show({scene:w.noAlarm?'fri':'alarm',hdr:w.alarm,text:alarmText(),tip:alarmTip(),
-  choices:w.opts.map(o=>{const a=w.arr(o,G.mode);const mw={walk:'WALK',bus:'BUS',car:'CAR',train:'TRAIN'}[G.mode];return {t:w.noAlarm?mw+' AT '+hm(w.leave(o,G.mode))+' > LIFT '+hm(a):alarmLab(w,o)+' '+mw+' '+hm(w.leave(o,G.mode))+' > '+hm(a),p:o.cost||(o.top?0:0),pnote:o.top?'AND -5 AT THE TOP':'',f:()=>{G.optIx=o.i;G.train=a;G.leave=w.leave?w.leave(o,G.mode):null;pat(o.cost);if(o.top)G.topPen+=o.top;[ch3Alex,ch3Family,ch3Powder,ch3Couple,ch3Teens,ch3Retired][G.who]()}}})})}
+  choices:OPTS(w).map(o=>{const a=w.arr(o,G.mode);const mw={walk:'WALK',bus:'BUS',car:'CAR',train:'TRAIN'}[G.mode];return {t:w.noAlarm?mw+' AT '+hm(w.leave(o,G.mode))+' > LIFT '+hm(a):alarmLab(w,o)+' '+mw+' '+hm(w.leave(o,G.mode))+' > '+hm(a),p:o.cost||(o.top?0:0),pnote:o.top?'AND -5 AT THE TOP':'',f:()=>{G.optIx=o.i;G.train=a;G.leave=w.leave?w.leave(o,G.mode):null;pat(o.cost);if(o.top)G.topPen+=o.top;[ch3Alex,ch3Family,ch3Powder,ch3Couple,ch3Teens,ch3Retired][G.who]()}}})})}
 /* Single skier (code names keep 'Alex'): day-tripper from Zurich */
 function ch2Alex(){G.clock='FRI 21:30';
  show({scene:'fri',hdr:'CH.2 FRIDAY EVENING',text:'YOU NEED A TICKET. THE WEBSITE SHOWS CHF 86 AND A PICTURE OF NOBODY QUEUEING.',tip:'WITH A TICKET YOU CAN USE EITHER ENTRANCE. WITHOUT ONE YOU QUEUE AT THE TICKET COUNTER.',choices:[
@@ -518,7 +523,7 @@ function finish(){G.top=G.now;pat(G.topPen);if(G.pat<1)G.pat=1;
  const pool=E.days[G.day].sk.filter(s=>Math.abs(s.arr-G.base)<=15&&(G.cls==='counter'?s.g===2:s.g<2)).map(s=>s.top-s.arr);
  G.crowd=pool;G.faster=pool.length?Math.round(100*pool.filter(v=>v>climb).length/pool.length):0;
  const med=v=>{v=v.slice().sort((a,b)=>a-b);return v.length?v[v.length>>1]:null};
- const opt=W_().opts.map(o=>{let a=W_().arr(o,G.mode);if(G.who===1&&G.school)a=Math.max(a,540);return {o,a,m:med(E.days[G.day].sk.filter(s=>Math.abs(s.arr-Math.max(450,a))<=2&&(G.cls==='counter'?s.g===2:s.g<2)).map(s=>s.top-s.arr))}});
+ const opt=OPTS(W_()).map(o=>{let a=W_().arr(o,G.mode);if(G.who===1&&G.school)a=Math.max(a,540);return {o,a,m:med(E.days[G.day].sk.filter(s=>Math.abs(s.arr-Math.max(450,a))<=2&&(G.cls==='counter'?s.g===2:s.g<2)).map(s=>s.top-s.arr))}});
  const best=opt.filter(o=>o.m!=null).sort((x,y)=>x.m-y.m)[0];
  const kid='';
  G.hind=kid+(G.coffeeSaved?'YOUR '+drink()+' COST 20 MINUTES BUT KEPT YOU IN THE GAME.':G.who===1&&G.school&&G.base<=540?'SKI SCHOOL STARTS AT 09:00, RIGHT IN THE BUSIEST HOUR. THE PRICE OF A CHILD-FREE MORNING.':best&&Math.max(450,best.a)!==G.base?'ON THIS DAY, ARRIVING AT '+hm(Math.max(450,best.a))+' GOT PEOPLE UP IN ABOUT '+best.m+' MINS.':'YOU PICKED THE BEST TIME OF THE DAY. SMUG IS ALLOWED.');
