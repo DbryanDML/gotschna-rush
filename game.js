@@ -167,7 +167,7 @@ for(let x=58;x<W;x++){const u=(x-58)/182,top=Math.round(126-u*38),bot=Math.round
 px(bk,'#a81f18',56,124,4,28);px(bk,'#2a2f3a',57,128,2,8);
 px(bk,'#1f2f8a',14,124,9,9);px(bk,'#1f2f8a',24,124,9,9);px(bk,P.wht,17,126,3,5);px(bk,P.wht,28,126,2,5);
 /* pictures made from Dan's photos (AI redraw in ElevenLabs, fitted to 240x224 and 32 colours); the drawn versions stay as a fallback */
-const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
+const ART={};for(const k of['arrive','busarrive','underpass','ticketqueue','firstsight','nearly','powderdawn','evening','view','entrance','kasse','cabin','mid','carpark','hotel','trainin','home','businside','zurich','hotelroom','teenroom','alarm','carpark1','carpark2','carpark3','firstsight_s','firstsight_m','nearly_s','nearly_m','ticketqueue_s','ticketqueue_m','carside','carside_s','carside_m','rooms_s','rooms_m','rooms','sprint','midbusy','bus2','boarding','cabinin','upview','topin','topout','topq','lunch','overview','cabinarr','curveball','jam','oldfriends','gate','nearly_v1','skischool']){const im=new Image();im.onload=()=>{ART[k]=im};im.src='art/'+k+'.png'}
 const SKS={};for(const k of['skiers_s','skiers_m']){const im=new Image();im.onload=()=>{SKS[k]=im};im.src='art/'+k+'.png'}
 function skier(sz,i,x,y){const im=SKS[sz?'skiers_m':'skiers_s'];if(!im)return false;const cw=sz?64:40,ch=sz?46:32;ctx.drawImage(im,i*cw,0,cw,ch,x,y,cw,ch);return true}
 function art(k){if(ART[k]){ctx.drawImage(ART[k],0,28);return true}return false}
@@ -333,7 +333,7 @@ function ch2Family(){G.clock='FRI 20:00';G.ticket='hotel';G.cls='holder';
   {t:'SKI SCHOOL FOR KIDS',f:()=>{G.school=true;G.party=2;G.mult=1;travelScreen('THE CHILDREN SPEND THE DAY WITH THEIR CLASS. YOU TWO QUEUE ON YOUR OWN AND COLLECT THEM AT FOUR.')}},
   {t:'ALL FOUR TOGETHER',f:()=>{G.school=false;travelScreen('FOUR OF YOU, ONE QUEUE.')}}]})}
 function ch3Family(){G.clock='SAT '+hm(G.leave);
- const arrive=()=>{G.T=G.train;if(G.school&&G.T<=540){G.T=540;show({scene:'day',hdr:'SKI SCHOOL',text:'YOU HAND THE CHILDREN TO THE INSTRUCTOR AT 09:00. THEY DO NOT LOOK BACK. YOU ARE A LITTLE HURT.',next:ch4})}else if(G.school){show({scene:'day',hdr:'SKI SCHOOL',text:'THE CLASS HAS ALREADY GONE UP. THE INSTRUCTOR TAKES THE CHILDREN TO THE SKI SCHOOL ENTRANCE.',next:ch4})}else ch4()};
+ const arrive=()=>{G.T=G.train;if(G.school&&G.T<=540){G.T=540;show({scene:'skischool',hdr:'SKI SCHOOL',text:'YOU HAND THE CHILDREN TO THE INSTRUCTOR AT 09:00. THEY DO NOT LOOK BACK. YOU ARE A LITTLE HURT.',next:ch4})}else if(G.school){show({scene:'skischool',hdr:'SKI SCHOOL',text:'THE CLASS HAS ALREADY GONE UP. THE INSTRUCTOR TAKES THE CHILDREN TO THE SKI SCHOOL ENTRANCE.',next:ch4})}else ch4()};
  const meltdown=()=>{if(!G.school&&rnd()<(G.mode==='walk'?.35:.2))show({scene:'curveball',hdr:'CURVE BALL: MELTDOWN',text:'THE 6-YEAR-OLD SITS DOWN IN THE SNOW AND STARTS A PROTEST.',choices:[
    {t:'HOT CHOCOLATE',m:15,p:20,f:()=>{pat(20);G.train+=15;G.coffeeMin+=15;arrive()}},{t:'CARRY THEM',p:-15,f:()=>{pat(-15);G.tears=true;arrive()}}]});else arrive()};
  if(G.mode==='bus')return busFull(meltdown);
@@ -580,7 +580,7 @@ function drawScene(name){
   const mash=scr.mode==='mash',run=mash?Math.min(1,scr.taps/12):op*.15;
   for(let i=0;i<6;i++){const x=196-run*70-(i%3)*12+((i*7)%5),y=176+((i*5)%4)*7;if(op>.5)ctx.drawImage(sprImg(BKS,mp(pick(HM,R(i*7+2)),pick(JK,R(i*3+5)),pick(SK,R(i+9)))),x-(mash?((t>>2)&1):0),y)}
   drawChar(vis(),Math.round(176-run*44),222,2,true);if(mash&&(t>>3)&1)px(ctx,P.wht,Math.round(196-run*44),236,6,1);}break;
- case'curveball':case'jam':case'oldfriends':case'gate':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
+ case'curveball':case'jam':case'oldfriends':case'gate':case'skischool':if(art(name))break;if(art(name==='gate'?'midbusy':'overview'))break;break;
  case'switchview':if(art('nearly_v1'))break;if(art('nearly'))break;break;
  case'top':if(art(cabinLoad()<60?'topq':'topout'))break;ctx.drawImage(bgP,0,0);txt('GOTSCHNAGRAT',180,126,P.wht,{a:'c'});txt('PARSENN',41,171,P.blk,{a:'c'});drawChar(vis(),100,206,2,false);break;
  }}
