@@ -429,7 +429,7 @@ function startRun(){G.T=G.base;hist=[];
  runMode(kids()?KIDLINES[rnd()*KIDLINES.length|0]:G.who===4?TEENLINES[rnd()*TEENLINES.length|0]:G.who===5?OLDLINES[rnd()*OLDLINES.length|0]:QLINES[G.qline])}
 const TEENLINES=['SOMEONE STARTS A VIDEO CALL WITH A FRIEND WHO IS ALREADY AT THE TOP.','A HEATED DEBATE ABOUT WHETHER SNOWBOARDS COUNT AS SKIS. NO CONCLUSION IS REACHED.','FOUR PHONES AT 9 PERCENT. NOBODY BROUGHT A CHARGER. NOBODY EVER DOES.'];
 const OLDLINES=['YOU EXPLAIN TO A VISITOR HOW IT WAS DONE IN 1972. THEY NOD POLITELY.','YOU KNOW EVERY ATTENDANT BY NAME. THEY STILL MAKE YOU QUEUE.','YOUR SKIS ARE OLDER THAN MOST OF THE PEOPLE AROUND YOU. THEY STILL TURN BEAUTIFULLY.'];
-function runMode(line){scr={mode:'run',speed:1,acc:0,line,lineT:0}}
+function runMode(line){scr={mode:'run',speed:1,acc:0,line,lineT:0};if(G&&G.stages)G.runView=runView(codeAt(G.now))}
 function codeAt(m){const s=G.stages;for(let i=s.length-1;i>=0;i--)if(m>=s[i].start)return s[i].code;return s[0].code}
 function stageOf(m){return G.stages.find(s=>m>=s.start&&m<s.end)||G.stages[G.stages.length-1]}
 const qHere=()=>sceneFor(codeAt(G.now));
@@ -449,7 +449,7 @@ function evSplit(where,d,back){const s=back||scr;G.splits++;
   {t:'SPLIT UP, MEET AT TOP',p:-10,pnote:'AT THE TOP, NO BONUS',f:()=>{G.topPen-=10;G.splitUp=true;G.tears=true;resume(s)()}},
   {t:'WAIT FOR THE NEXT ONE',m:d,p:-5,f:()=>{pat(-5);shiftFrom(where==='B'?G.now:G.now-1,d);show({scene:sceneFor(codeAt(G.now)),hdr:'WAIT',text:'"GET ON THE LIFT, PLEASE!" YOU DO NOT. YOU WAIT FOR THE NEXT ONE, TOGETHER.',next:resume(s)})}}]})}
 // a new place (picture) during the queue playback waits for a tap (Dan, 29 Dec: transitions too fast)
-const runView=c=>{const sc=sceneFor(c);return sc+(sc==='queue'&&G.ent===0&&qProg()>=.7?':near':'')};
+const runView=c=>{const sc=sceneFor(c),st4=c===4&&(G.stages||[]).find(x=>x.code===4);return sc+(sc==='queue'&&G.ent===0&&qProg()>=.7?':near':'')+(st4&&st4.end-G.now<=1?':cab':'')};
 function runMinute(){
  const c=codeAt(G.now);
  if(c===11){return finish()}
@@ -473,6 +473,7 @@ function runMinute(){
  if(!G.ev.jumpSeen&&G.ent===1&&G.cls==='holder'&&c<=1&&qProg()>=.7){G.ev.jumpSeen=true;const j=jumpCand();if(j)return evJump(j)}
  if(G.events<2&&G.ev.buckle&&c===4&&!G.buckle){G.buckle=true;G.events++;return evBuckle()}
  if(G.toilet&&G.now>=G.ev.toiletNext&&c!==5&&c!==9){G.ev.toiletNext=G.now+10;if(rnd()<.25)return evToilet()}
+ {const v=runView(codeAt(G.now));if(G.runView!=null&&v!==G.runView){scr.hold=true;scr.holdT=t;scr.holdPrev=true;scr.holdNext=v}}
 }
 function setLine(l){if(scr.mode==='run'){scr.line=l;scr.lineT=0;scr.lineAt=G.now}}
 function pause(o){const back=scr.mode==='run'?scr:null;show(Object.assign({scene:sceneFor(codeAt(G.now))},o,{next:o.next||(()=>{scr=back||scr;scr.mode='run'})}))}
@@ -667,7 +668,7 @@ function drawPick(){px(ctx,P.ink,0,0,W,H);
  txt(title.msg||'A: PICK   B: BACK',120,374,title.msg?P.pink:P.mute,{a:'c'});}
 let hi=0;try{hi=+localStorage.getItem('gr-hi')||0}catch(e){}
 const best=()=>hi;
-function drawRun(){const c=codeAt(G.now);drawScene(sceneFor(c));hud();ctx.drawImage(bgX,0,0);
+function drawRun(){const back=scr.hold&&scr.holdPrev;if(back){G.now--;G.crowdT=G.now}const c=codeAt(G.now);drawScene(sceneFor(c));if(back){G.now++;G.crowdT=G.now}hud();ctx.drawImage(bgX,0,0);
  txt(c>=6&&c<=9?'CH.6 THE MID STATION':'CH.5 IN THE QUEUE',14,265,P.yel);
  txt(STAGE_NAME[c]||'',14,279,P.cyan);
  const st=stageOf(G.now),gone=c===4?E.cabinsMissed(G.day,{code:4,start:st.start,end:G.now+1}):0;
@@ -761,7 +762,7 @@ function key(k){
   else if(k==='A'){if(scr.readyAt==null||t-scr.readyAt<LOCK)return;scr.msg=null;choose(scr.sel)}
   else if(k==='B'){if(scr.msg){scr.msg=null;scr.typed=1e9}else goBack()}
   return}
- if(scr.mode==='run'){if(scr.hold){if(k==='A'&&t-scr.holdT>=LOCK){scr.hold=false;scr.speed=1;beep(660)}return}if(k==='A'){scr.speed=scr.speed>1?1:6;beep(scr.speed>1?990:660)}else if(k==='B')beep(180,.1);return}
+ if(scr.mode==='run'){if(scr.hold){if(k==='A'&&t-scr.holdT>=LOCK){if(scr.holdPrev){G.runView=scr.holdNext;scr.line='';scr.holdPrev=false}scr.hold=false;scr.speed=1;beep(660)}return}if(k==='A'){scr.speed=scr.speed>1?1:6;beep(scr.speed>1?990:660)}else if(k==='B')beep(180,.1);return}
  if(scr.mode==='mash'){if(k==='A'){scr.taps++;beep(600+scr.taps*30,.03,.05)}return}
  if((scr.mode==='res'||scr.mode==='over'||scr.mode==='quit'||scr.mode==='pick')&&k==='A'&&scr.born!=null&&t-scr.born<LOCK)return;
  if(scr.mode==='res'){const p=scr.page;
