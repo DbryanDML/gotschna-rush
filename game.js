@@ -446,6 +446,8 @@ function evSplit(where,d,back){const s=back||scr;G.splits++;
  show({scene:where==='B'?'midbusy':'rooms',hdr:'ROOM\'S FULL!',text:(where==='B'?'THE GATE SHUTS':'THE DOOR CLOSES')+' IN THE MIDDLE OF YOUR GROUP. THE OTHERS WAVE AT YOU, HELPLESSLY.',choices:[
   {t:'SPLIT UP, MEET AT TOP',p:-10,pnote:'AT THE TOP, NO BONUS',f:()=>{G.topPen-=10;G.splitUp=true;G.tears=true;resume(s)()}},
   {t:'WAIT FOR THE NEXT ONE',m:d,p:-5,f:()=>{pat(-5);shiftFrom(where==='B'?G.now:G.now-1,d);show({scene:sceneFor(codeAt(G.now)),hdr:'WAIT',text:'"GET ON THE LIFT, PLEASE!" YOU DO NOT. YOU WAIT FOR THE NEXT ONE, TOGETHER.',next:resume(s)})}}]})}
+// a new place (picture) during the queue playback waits for a tap (Dan, 29 Dec: transitions too fast)
+const runView=c=>{const sc=sceneFor(c);return sc+(sc==='queue'&&G.ent===0&&qProg()>=.7?':near':'')};
 function runMinute(){
  const c=codeAt(G.now);
  if(c===11){return finish()}
@@ -454,6 +456,7 @@ function runMinute(){
  if(c===5&&G.lastCode===4&&!G.cabinChecked){G.cabinChecked=true;const st=G.stages.find(x=>x.code===4);if(st&&E.cabinsMissed(G.day,st)>0&&splitCheck('cabin',110)){G.lastCode=c;return evSplit('cabin',6)}}
  if(c!==G.lastCode&&(c===5||c===9))setLine(c===5?'THE CABIN LURCHES UPWARDS. EVERYONE PRETENDS NOT TO HOLD ON.':'THE UPPER CABIN. NEARLY THERE. NOBODY MAKES EYE CONTACT.');
  G.lastCode=c;
+ {const v=runView(c);if(G.runView!=null&&v!==G.runView){G.runView=v;if(scr.lineAt!==G.now)scr.line='';scr.hold=true;scr.holdT=t;return}G.runView=v}
  if(G.gateB&&G.gateB.at===G.now&&!G.gateB.done){G.gateB.done=true;pat(-10);sad();G.badges.push('GATE VICTIM');return pause({scene:'gate',hdr:'THE GATE',text:'THE MID-STATION GATE CLOSES IN FRONT OF YOU. THE PEOPLE BEHIND IT LOOK SYMPATHETIC, IN THE WAY OF PEOPLE WHO ARE ALREADY THROUGH.'})}
  if(G.partnerBack&&!G.partnerDone){if(c>=2&&c<=4&&G.now<G.partnerBack)return evPartner();if(G.now>=G.partnerBack){G.partnerDone=true;setLine('YOUR PARTNER SQUEEZES BACK IN BESIDE YOU. NOBODY COMPLAINS OUT LOUD.');ding()}}
  const base=c<=3?1:(c===5||c===9)?0:2;if(base===2){G.stillRun=(G.stillRun||0)+1;G.maxStill=Math.max(G.maxStill||0,G.stillRun)}else G.stillRun=0;G.drain+=base*G.mult;const d=Math.floor(G.drain);G.drain-=d;pat(-d);if(base===2)G.still++;else if(base===1)G.shuffle++;
@@ -469,7 +472,7 @@ function runMinute(){
  if(G.events<2&&G.ev.buckle&&c===4&&!G.buckle){G.buckle=true;G.events++;return evBuckle()}
  if(G.toilet&&G.now>=G.ev.toiletNext&&c!==5&&c!==9){G.ev.toiletNext=G.now+10;if(rnd()<.25)return evToilet()}
 }
-function setLine(l){if(scr.mode==='run'){scr.line=l;scr.lineT=0}}
+function setLine(l){if(scr.mode==='run'){scr.line=l;scr.lineT=0;scr.lineAt=G.now}}
 function pause(o){const back=scr.mode==='run'?scr:null;show(Object.assign({scene:sceneFor(codeAt(G.now))},o,{next:o.next||(()=>{scr=back||scr;scr.mode='run'})}))}
 function resume(s){return()=>{scr=s;scr.mode='run'}}
 function evSwitch(){const s=scr;const other=G.ent?'MAIN ENTRANCE':'TICKET COUNTER';show({scene:qBig(),hdr:'THE OTHER QUEUE',text:'THE '+other+' QUEUE IS MOVING FASTER.'+(G.ent?' IT ALWAYS IS.':'')+' SWITCH?',choices:[
@@ -670,7 +673,7 @@ function drawRun(){const c=codeAt(G.now);drawScene(sceneFor(c));hud();ctx.drawIm
  txt(c<=3?'-1/MIN':c===5||c===9?'0/MIN':'-2/MIN',226,291,P.pink,{a:'r'});
  const L=wrap(scr.line||'',27),shown=Math.floor(scr.lineT);let left=shown;
  L.slice(0,5).forEach((l,i)=>{if(left<=0)return;txt(l.slice(0,left),14,307+i*11,P.wht);left-=l.length+1});
- txt(scr.speed>1?'A: NORMAL SPEED':'A: FAST FORWARD',120,384,P.mute,{a:'c'});}
+ if(scr.hold){if((t>>5)&1||t-scr.holdT<60)txt('TAP OR A: NEXT',120,384,P.mute,{a:'c'})}else txt(scr.speed>1?'A: NORMAL SPEED':'A: FAST FORWARD',120,384,P.mute,{a:'c'});}
 function bar(x,y,w,v,col){px(ctx,'#1b2340',x,y,w,6);px(ctx,col,x,y,Math.round(w*v/100),6)}
 // in a group everyone plays the same Saturday, so there is no 'another day'
 const endMenu=()=>{const g=window.GR_ONLINE&&GR_ONLINE.group;return g?['TAKE THE SURVEY','SEE HOW YOU RANK','GROUP: '+g,'SHARE THE GAME','PLAY AGAIN','BACK TO THE TITLE']:['TAKE THE SURVEY','SEE HOW YOU RANK','FAMILY CHALLENGE','SHARE THE GAME','PLAY ANOTHER DAY','SAME DAY AGAIN','BACK TO THE TITLE']};
@@ -756,7 +759,7 @@ function key(k){
   else if(k==='A'){if(scr.readyAt==null||t-scr.readyAt<LOCK)return;scr.msg=null;choose(scr.sel)}
   else if(k==='B'){if(scr.msg){scr.msg=null;scr.typed=1e9}else goBack()}
   return}
- if(scr.mode==='run'){if(k==='A'){scr.speed=scr.speed>1?1:6;beep(scr.speed>1?990:660)}else if(k==='B')beep(180,.1);return}
+ if(scr.mode==='run'){if(scr.hold){if(k==='A'&&t-scr.holdT>=LOCK){scr.hold=false;scr.speed=1;beep(660)}return}if(k==='A'){scr.speed=scr.speed>1?1:6;beep(scr.speed>1?990:660)}else if(k==='B')beep(180,.1);return}
  if(scr.mode==='mash'){if(k==='A'){scr.taps++;beep(600+scr.taps*30,.03,.05)}return}
  if((scr.mode==='res'||scr.mode==='over'||scr.mode==='quit'||scr.mode==='pick')&&k==='A'&&scr.born!=null&&t-scr.born<LOCK)return;
  if(scr.mode==='res'){const p=scr.page;
@@ -797,7 +800,7 @@ const qb=document.getElementById('quit');if(qb)qb.onclick=quit;
 function step(){t++;
  if(scr.mode==='dialog'){const full=(scr.msg||scr.text||'').length;if(scr.typed<full){scr.typed+=.7;if((scr.typed|0)%4===0)beep(1400,.015,.03);if(scr.typed>=full)scr.readyAt=t}
   }
- else if(scr.mode==='run'){scr.lineT+=.7;scr.acc+=scr.speed;if(scr.acc>=30){scr.acc=0;runMinute()}}
+ else if(scr.mode==='run'){scr.lineT+=.7;if(!scr.hold){scr.acc+=scr.speed;if(scr.acc>=30){scr.acc=0;runMinute()}}}
  else if(scr.mode==='mash'){if(t-scr.t0>=180){const ok=scr.taps>=12;afterMid(ok,scr.back);if(!ok){scr.hdr='SPRINT';scr.text='YOUR SKI BOOTS HAVE OTHER IDEAS. YOU ARRIVE AT A BRISK WADDLE.';scr.typed=0}}}
 }
 function draw0(s){const keep=scr;scr=s;draw();scr=keep}
